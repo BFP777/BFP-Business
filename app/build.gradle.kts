@@ -24,8 +24,8 @@ android {
         applicationId = "in.bhajan.bfpbusinesspro"
         minSdk = 24
         targetSdk = 35
-        versionCode = 574
-        versionName = "5.68.5"
+        versionCode = 575
+        versionName = "5.68.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -3125,8 +3125,8 @@ class MainActivity : AppCompatActivity() {
                             // Do not invent an item name when catalogue matching fails. This prevents
                             // noisy ASR text from becoming a wrong bill line; show the transcript for correction instead.
                             if (parsedItems.isEmpty()) {
-                                voiceStatus?.text = "आइटम नहीं मिला — Saved Items में नाम जाँचें"
-                                toast("आइटम की पहचान नहीं हुई। नाम जाँचें या मैन्युअली भरें")
+                                voiceStatus?.text = "सुना गया: $transcript — आइटम नहीं मिला; नाम/रेट जाँचें"
+                                toast("आइटम नहीं मिला। सुना गया वाक्य देखें और नाम जाँचें")
                                 continue
                             }
                             var addedCount = 0
@@ -3735,7 +3735,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun parseVoiceItemPhrases(raw: String, knownItemNames: List<String>): MutableList<Triple<String, String?, String?>> {
         val output = mutableListOf<Triple<String, String?, String?>>()
-        if (raw.isBlank() || knownItemNames.isEmpty()) return output
+        if (raw.isBlank()) return output
         fun normalizeDigits(value: String): String = value.map { ch ->
             when (ch) { '०' -> '0'; '१' -> '1'; '२' -> '2'; '३' -> '3'; '४' -> '4'; '५' -> '5'; '६' -> '6'; '७' -> '7'; '८' -> '8'; '९' -> '9'; else -> ch }
         }.joinToString("")
@@ -3744,13 +3744,26 @@ class MainActivity : AppCompatActivity() {
         val transcriptTokens = tokens(raw)
         if (transcriptTokens.isEmpty()) return output
         val numberWords = setOf("0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","30","40","50","60","70","80","90", "एक","दो","तीन","चार","पांच","पाँच","छह","छः","सात","आठ","नौ","दस","ग्यारह","बारह","तेरह","चौदह","पंद्रह","सोलह","सत्रह","अठारह","उन्नीस","बीस","इक्कीस","बाईस","तेईस","चौबीस","पच्चीस","तीस","चालीस","पचास","साठ","सत्तर","अस्सी","नब्बे","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","hundred","सौ","thousand","हजार","हज़ार")
-        val names = knownItemNames.distinct().map { name -> name to tokens(name) }
+        // Normalize common Hindi/English catalogue variants before matching.
+        fun canonicalToken(token: String): String = when (token) {
+            "सूट", "सू्ट", "suit", "suite" -> "suit"
+            "नाइट", "night" -> "night"
+            "पैंट", "पेंट", "pant", "pants" -> "pant"
+            "शर्ट", "shirt" -> "shirt"
+            "सलवार", "salwar" -> "salwar"
+            "कमीज", "कमीज़", "kameez" -> "kameez"
+            "कुर्ती", "kurti" -> "kurti"
+            "दुपट्टा", "dupatta" -> "dupatta"
+            else -> token
+        }
+        val names = knownItemNames.distinct().map { name -> name to tokens(name).map(::canonicalToken) }
             .filter { it.second.isNotEmpty() }.sortedByDescending { it.second.size }
         fun matchNameAt(index: Int): Pair<String, Int>? {
-            // Permit one short spoken filler between quantity and the saved item name.
+            // Match Hindi speech against English catalogue names (and vice versa).
             val starts = listOf(index, index + 1).filter { it < transcriptTokens.size }
             for (start in starts) for ((name, nameTokens) in names) {
-                if (start + nameTokens.size <= transcriptTokens.size && transcriptTokens.subList(start, start + nameTokens.size) == nameTokens) {
+                val spoken = transcriptTokens.drop(start).take(nameTokens.size).map(::canonicalToken)
+                if (spoken.size == nameTokens.size && spoken == nameTokens) {
                     return name to (start + nameTokens.size)
                 }
             }
@@ -3781,6 +3794,18 @@ class MainActivity : AppCompatActivity() {
             val quantity = parsed.second
             if (rate != null && quantity != null) output.add(Triple(itemMatch.first, quantity, rate))
             cursor = if (nextStart < transcriptTokens.size) nextStart else transcriptTokens.size
+        }
+        if (output.isEmpty()) {
+            val parsed = parseVoiceItemPhrase(raw)
+            val spokenName = tokens(parsed.first).map(::canonicalToken)
+            if (parsed.second != null && parsed.third != null && spokenName.isNotEmpty()) {
+                val candidate = names.firstOrNull { (_, savedTokens) ->
+                    savedTokens == spokenName ||
+                        (spokenName.size == 1 && savedTokens.size == 1 &&
+                            (spokenName[0].startsWith(savedTokens[0]) || savedTokens[0].startsWith(spokenName[0])))
+                }
+                if (candidate != null) output.add(Triple(candidate.first, parsed.second, parsed.third))
+            }
         }
         return output
     }
