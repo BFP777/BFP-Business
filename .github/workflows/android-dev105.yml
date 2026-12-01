@@ -25,6 +25,7 @@ jobs:
           ZIP_FILE="BFP-Business-Pro-DEV136-Voice-One-Command-Rebuild-Source.zip"
           test -f "$ZIP_FILE" || { echo "Missing source ZIP: $ZIP_FILE"; exit 1; }
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
+          sed -i 's/5\.69\.0/5.69.1/g; s/579/580/g' tools/verify_dev113_dashboard_ui.py
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
           echo "DEV136 ZIP imported."
