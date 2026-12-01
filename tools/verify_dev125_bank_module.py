@@ -12,7 +12,7 @@ checks = {
     "bank balance adjustment is non-destructive": 'BANK_ADJUSTMENT_IN' in main and 'BANK_ADJUSTMENT_OUT' in repo and 'Direct balance edit adjustment' in main,
     "cash balance unaffected by bank-to-bank transfer": 'observeCashEntries().first().filter { it.mode == "CASH" }' in repo,
     "reconciliation validates transfer destination": 'TRANSFER-TO-${it.id}' in repo,
-    "release version 5.68.7 / 576": 'versionCode = 576' in gradle and 'versionName = "5.68.7"' in gradle,
+    "release version 5.69.0 / 579": 'versionCode = 579' in gradle and 'versionName = "5.69.0"' in gradle,
 }
 for label, ok in checks.items(): print(f'{"PASS" if ok else "FAIL"}: {label}')
 assert all(checks.values())

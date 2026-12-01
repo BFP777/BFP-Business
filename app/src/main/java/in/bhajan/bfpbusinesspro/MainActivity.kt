@@ -2914,13 +2914,13 @@ class MainActivity : AppCompatActivity() {
             var restartVoiceRunnable: Runnable? = null
             var startVoiceEntryForCurrentRow: (() -> Unit)? = null
             val entryBox = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(8)) }
-            val draftCode = editField("Item Code (वैकल्पिक)", "")
+            val draftCode = editField("Item Code (वैकल्पिक)", "").apply { visibility = View.GONE }
             val draftName = editField("आइटम का नाम (जैसे सूट / डिजाइन)", "")
             val draftQty = editField("मात्रा / Quantity", "1")
             val draftRate = editField("रेट (₹)", "")
             val draftPurchaseGst = editField("इस आइटम का GST % (सप्लायर बिल के अनुसार)", "0")
             draftPurchaseGst.visibility = if (kind == "PURCHASE") View.VISIBLE else View.GONE
-            val draftHsn = editField("HSN Code (वैकल्पिक)", "")
+            val draftHsn = editField("HSN Code (वैकल्पिक)", "").apply { visibility = View.GONE }
             // Sale-only, device-local memory of previously sold item names and their last sale rates.
             // This is intentionally separate from the stock Item Master: suggestions must never create stock.
             val savedSaleItemsPanel = LinearLayout(this@MainActivity).apply {
@@ -2979,22 +2979,52 @@ class MainActivity : AppCompatActivity() {
                     savedSaleItemsPanel.addView(View(this@MainActivity).apply { setBackgroundColor(0xFFE0E5EA.toInt()) }, LinearLayout.LayoutParams(-1, dp(1)))
                 }
             }
-            // DEV111: compact, separate Qty / Item Name / Rate row matching the approved billing layout.
-            val manualEntryRow = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            draftQty.hint = "Qty"
+            // DEV135 V8: Sale item editor follows the user-approved Add Items layout.
+            // Voice order remains Item Name -> Quantity -> Rate; unit/tax selectors are UI metadata.
             draftName.hint = "Item Name"
-            draftRate.hint = "Rate (₹)"
-            manualEntryRow.addView(draftQty, LinearLayout.LayoutParams(0, dp(52), 0.85f).apply { rightMargin = dp(6) })
-            manualEntryRow.addView(draftName, LinearLayout.LayoutParams(0, dp(52), 2.7f).apply { rightMargin = dp(6) })
-            manualEntryRow.addView(draftRate, LinearLayout.LayoutParams(0, dp(52), 1.15f))
-            entryBox.addView(manualEntryRow)
+            draftQty.hint = "Quantity"
+            draftRate.hint = "Rate (Price/Unit ₹)"
+            if (kind == "SALE") {
+                entryBox.addView(draftName, LinearLayout.LayoutParams(-1, dp(58)).apply { bottomMargin = dp(12) })
+                val unitSpinner = android.widget.Spinner(this@MainActivity).apply {
+                    adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("pcs", "set", "piece", "meter", "kg"))
+                    setSelection(0)
+                }
+                val quantityUnitRow = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    addView(draftQty, LinearLayout.LayoutParams(0, dp(54), 1f).apply { rightMargin = dp(8) })
+                    addView(unitSpinner, LinearLayout.LayoutParams(0, dp(54), 1f))
+                }
+                entryBox.addView(quantityUnitRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                val taxSpinner = android.widget.Spinner(this@MainActivity).apply {
+                    adapter = android.widget.ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Without Tax", "GST at final bill"))
+                    setSelection(0)
+                }
+                val rateTaxRow = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    addView(draftRate, LinearLayout.LayoutParams(0, dp(54), 1f).apply { rightMargin = dp(8) })
+                    addView(taxSpinner, LinearLayout.LayoutParams(0, dp(54), 1f))
+                }
+                entryBox.addView(rateTaxRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                val countSummary = TextView(this@MainActivity).apply {
+                    text = "Count: ${rows.size}"
+                    textSize = 16f; setTextColor(0xFF555555.toInt())
+                    setPadding(dp(12), dp(14), dp(12), dp(14)); background = rounded(0xFFF4F4F4.toInt(), 8)
+                    tag = "sale_item_count_summary"
+                }
+                entryBox.addView(countSummary, LinearLayout.LayoutParams(-1, dp(54)))
+            } else {
+                val manualEntryRow = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    addView(draftQty, LinearLayout.LayoutParams(0, dp(52), 0.85f).apply { rightMargin = dp(6) })
+                    addView(draftName, LinearLayout.LayoutParams(0, dp(52), 2.7f).apply { rightMargin = dp(6) })
+                    addView(draftRate, LinearLayout.LayoutParams(0, dp(52), 1.15f))
+                }
+                entryBox.addView(manualEntryRow)
+                entryBox.addView(draftPurchaseGst)
+            }
             entryBox.addView(savedSaleItemsPanel)
-            entryBox.addView(draftCode)
-            entryBox.addView(draftPurchaseGst)
-            entryBox.addView(draftHsn)
+            // Item Code and HSN inputs stay hidden; legacy data fields remain for compatibility.
             draftName.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { refreshSavedSaleItemSuggestions(s?.toString().orEmpty(), showAll = false) }
@@ -3010,7 +3040,10 @@ class MainActivity : AppCompatActivity() {
             val itemListHeader = TextView(this@MainActivity).apply { text = "जोड़ी गई आइटम"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setPadding(0, dp(10), 0, dp(4)) }
             val itemCountButton = Button(this@MainActivity).apply { text = "0 आइटम"; textSize = 12f; minHeight = dp(34); minimumHeight = dp(34); setPadding(dp(8), 0, dp(8), 0); isAllCaps = false }
             val listHeader = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(itemListHeader, LinearLayout.LayoutParams(0, -2, 1f)); addView(itemCountButton, LinearLayout.LayoutParams(-2, -2)) }
-            fun refreshItemCount() { itemCountButton.text = "${rows.size} आइटम" }
+            fun refreshItemCount() {
+                itemCountButton.text = "${rows.size} आइटम"
+                entryBox.findViewWithTag<TextView>("sale_item_count_summary")?.text = "Count: ${rows.size}"
+            }
             fun addLine(itemName: String = "", qtyValue: String = "1", ratePaise: Long? = null, gstRate: Double = 0.0, hsnCode: String = "", itemCode: String = "", itemId: Long = 0L) {
                 val code = editField("", itemCode).apply { visibility = View.GONE }
                 val name = editField("", itemName).apply { visibility = View.GONE }
@@ -3105,7 +3138,6 @@ class MainActivity : AppCompatActivity() {
             fun processSpokenItem(spoken: String) {
                 val normalizedTranscript = spoken.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
                 val now = android.os.SystemClock.elapsedRealtime()
-                // Some Android speech services can deliver the same final result twice.
                 if (normalizedTranscript == lastVoiceTranscript && now - lastVoiceTranscriptAt < 2500L) return
                 lastVoiceTranscript = normalizedTranscript
                 lastVoiceTranscriptAt = now
@@ -3115,36 +3147,38 @@ class MainActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     try {
                         while (pendingVoiceTranscripts.isNotEmpty()) {
-                            val transcript = pendingVoiceTranscripts.removeFirst()
+                            val transcript = pendingVoiceTranscripts.removeFirst().trim()
                             val masterItems = withContext(Dispatchers.IO) { db.dao().observeItems().first() }
                             val knownNames = (masterItems.map { it.name } + readSavedSaleItems().map { it.first })
                                 .filter { it.isNotBlank() }.distinct()
-                            val parsedItems = parseVoiceItemPhrases(transcript, knownNames)
-                            // Keep the legacy single-item fallback only when there is no known-name
-                            // catalogue. Never collapse a multi-item sentence into one bogus line.
-                            // Do not invent an item name when catalogue matching fails. This prevents
-                            // noisy ASR text from becoming a wrong bill line; show the transcript for correction instead.
-                            if (parsedItems.isEmpty()) {
-                                voiceStatus?.text = "सुना गया: $transcript — आइटम नहीं मिला; नाम/रेट जाँचें"
-                                toast("आइटम नहीं मिला। सुना गया वाक्य देखें और नाम जाँचें")
-                                continue
-                            }
-                            var addedCount = 0
-                            parsedItems.forEach { parsed ->
-                                if (parsed.first.isBlank() || parsed.second.isNullOrBlank() || parsed.third.isNullOrBlank()) return@forEach
-                                draftName.setText(parsed.first)
-                                draftQty.setText(parsed.second)
-                                draftRate.setText(parsed.third)
-                                if (commitDraftLine()) addedCount++
-                            }
-                            if (addedCount > 0) {
-                                draftQty.requestFocus()
-                                draftQty.setSelection(draftQty.text.length)
-                                itemListScroll?.post { itemListScroll?.smoothScrollTo(0, linesBox.top) }
-                                voiceStatus?.text = "$addedCount आइटम जोड़ी गईं — अगली आइटम बोलें"
-                                toast("$addedCount आइटम बिल में जुड़ीं")
+
+                            // DEV136: one-command voice billing only.
+                            // Example: "दो सूट दो सौ रुपये" -> Qty 2, Item सूट, Rate 200.
+                            val direct = parseVoiceItemPhrase(transcript)
+                            val spokenName = direct.first.trim()
+                            val quantity = direct.second?.toDoubleOrNull()
+                            val rate = direct.third?.toDoubleOrNull()
+                            val hasItemWords = spokenName.any { it.isLetter() } &&
+                                !spokenName.matches(Regex("[\\d०-९.\\s]+"))
+                            if (hasItemWords && quantity != null && quantity > 0.0 && rate != null && rate >= 0.0) {
+                                // DEV137: Always save recognized garment names in English/Roman script.
+                                val matchedName = canonicalVoiceItemName(spokenName, knownNames)
+                                draftName.setText(matchedName)
+                                draftQty.setText(direct.second)
+                                draftRate.setText(direct.third)
+                                if (commitDraftLine()) {
+                                    draftName.setText("")
+                                    draftQty.setText("1")
+                                    draftRate.setText("")
+                                    draftName.requestFocus()
+                                    itemListScroll?.post { itemListScroll?.smoothScrollTo(0, linesBox.top) }
+                                    voiceStatus?.text = "सेव: $matchedName | मात्रा $quantity | रेट ₹$rate — अगली आइटम बोलें"
+                                    toast("आइटम बिल में जुड़ गया")
+                                } else {
+                                    voiceStatus?.text = "आइटम सेव नहीं हुआ — नाम, मात्रा और रेट जाँचें"
+                                }
                             } else {
-                                voiceStatus?.text = "मात्रा/रेट समझ नहीं आया — जाँचें"
+                                voiceStatus?.text = "कमांड समझ नहीं आई: $transcript — ऐसे बोलें: दो सूट दो सौ रुपये"
                             }
                         }
                     } finally {
@@ -3220,10 +3254,22 @@ class MainActivity : AppCompatActivity() {
                         }
                         override fun onResults(results: Bundle?) {
                             if (!continuousVoiceEntry) return
-                            val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                            // DEV138: Android may return several transcript alternatives. Prefer
+                            // the first alternative that parses as a complete quantity-item-rate
+                            // command instead of blindly accepting a malformed first hypothesis.
+                            val candidates = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                            val spoken = candidates.firstOrNull { candidate ->
+                                val parsed = parseVoiceItemPhrase(candidate)
+                                val item = parsed.first.trim()
+                                val qty = parsed.second?.toDoubleOrNull()
+                                val rate = parsed.third?.toDoubleOrNull()
+                                item.any { it.isLetter() } && qty != null && qty > 0.0 && rate != null && rate >= 0.0
+                            } ?: candidates.firstOrNull().orEmpty()
                             if (spoken.isNotBlank()) processSpokenItem(spoken)
+                            // Keep the same continuous session active; a new recognition pass
+                            // starts after each completed utterance until the user presses STOP.
                             restartVoiceRunnable = Runnable { if (continuousVoiceEntry) try { continuousRecognizer?.startListening(speechIntent) } catch (_: Exception) { stopContinuousVoice() } }
-                            voiceHandler.postDelayed(restartVoiceRunnable!!, 450L)
+                            voiceHandler.postDelayed(restartVoiceRunnable!!, 550L)
                         }
                         override fun onPartialResults(partialResults: Bundle?) {
                             if (!continuousVoiceEntry) return
@@ -3276,7 +3322,9 @@ class MainActivity : AppCompatActivity() {
             } else box.addView(number)
             if (kind == "PURCHASE") { box.addView(TextView(this@MainActivity).apply { text = "पार्टी चुनें" }); party?.let { box.addView(it) } }
             box.addView(stateLabel); box.addView(stateSpinner)
-            box.addView(entryBox); box.addView(lookup); box.addView(scan)
+            // Billing entry keeps the simple Qty / Item Name / Rate workflow.
+            // Item Code lookup and barcode controls are removed with the optional code fields.
+            box.addView(entryBox)
             val itemActions = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -3728,86 +3776,30 @@ class MainActivity : AppCompatActivity() {
         catch (_: Exception) { pendingVoiceInput = null; pendingVoiceHandler = null; continuousVoiceEntry = false; toast("इस फोन में Voice Input उपलब्ध नहीं है") }
     }
 
-    /**
-     * DEV132: split one continuous Hindi voice transcript into multiple bill lines.
-     * Saved Item Master names are used as anchors so a multi-word name (for example,
-     * "night suit") is kept together instead of being mistaken for another quantity.
-     */
-    private fun parseVoiceItemPhrases(raw: String, knownItemNames: List<String>): MutableList<Triple<String, String?, String?>> {
-        val output = mutableListOf<Triple<String, String?, String?>>()
-        if (raw.isBlank()) return output
-        fun normalizeDigits(value: String): String = value.map { ch ->
-            when (ch) { '०' -> '0'; '१' -> '1'; '२' -> '2'; '३' -> '3'; '४' -> '4'; '५' -> '5'; '६' -> '6'; '७' -> '7'; '८' -> '8'; '९' -> '9'; else -> ch }
-        }.joinToString("")
-        fun tokens(value: String) = normalizeDigits(value).lowercase(java.util.Locale.ROOT)
-            .replace(Regex("[^\\p{L}\\p{N}.]+"), " ").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        val transcriptTokens = tokens(raw)
-        if (transcriptTokens.isEmpty()) return output
-        val numberWords = setOf("0","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","30","40","50","60","70","80","90", "एक","दो","तीन","चार","पांच","पाँच","छह","छः","सात","आठ","नौ","दस","ग्यारह","बारह","तेरह","चौदह","पंद्रह","सोलह","सत्रह","अठारह","उन्नीस","बीस","इक्कीस","बाईस","तेईस","चौबीस","पच्चीस","तीस","चालीस","पचास","साठ","सत्तर","अस्सी","नब्बे","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","hundred","सौ","thousand","हजार","हज़ार")
-        // Normalize common Hindi/English catalogue variants before matching.
-        fun canonicalToken(token: String): String = when (token) {
-            "सूट", "सू्ट", "suit", "suite" -> "suit"
-            "नाइट", "night" -> "night"
-            "पैंट", "पेंट", "pant", "pants" -> "pant"
-            "शर्ट", "shirt" -> "shirt"
-            "सलवार", "salwar" -> "salwar"
-            "कमीज", "कमीज़", "kameez" -> "kameez"
-            "कुर्ती", "kurti" -> "kurti"
-            "दुपट्टा", "dupatta" -> "dupatta"
-            else -> token
-        }
-        val names = knownItemNames.distinct().map { name -> name to tokens(name).map(::canonicalToken) }
-            .filter { it.second.isNotEmpty() }.sortedByDescending { it.second.size }
-        fun matchNameAt(index: Int): Pair<String, Int>? {
-            // Match Hindi speech against English catalogue names (and vice versa).
-            val starts = listOf(index, index + 1).filter { it < transcriptTokens.size }
-            for (start in starts) for ((name, nameTokens) in names) {
-                val spoken = transcriptTokens.drop(start).take(nameTokens.size).map(::canonicalToken)
-                if (spoken.size == nameTokens.size && spoken == nameTokens) {
-                    return name to (start + nameTokens.size)
-                }
-            }
-            return null
-        }
-        fun quantityEnd(start: Int): Int {
-            var i = start
-            while (i < transcriptTokens.size && transcriptTokens[i] in numberWords) i++
-            return i
-        }
-        var cursor = 0
-        while (cursor < transcriptTokens.size) {
-            val qEnd = quantityEnd(cursor)
-            if (qEnd == cursor) { cursor++; continue }
-            val itemMatch = matchNameAt(qEnd)
-            if (itemMatch == null) { cursor = qEnd; continue }
-            val itemEnd = itemMatch.second
-            var nextStart = transcriptTokens.size
-            var scan = itemEnd
-            while (scan < transcriptTokens.size) {
-                val nextQtyEnd = quantityEnd(scan)
-                if (nextQtyEnd > scan && matchNameAt(nextQtyEnd) != null) { nextStart = scan; break }
-                scan++
-            }
-            val segment = transcriptTokens.subList(cursor, nextStart).joinToString(" ")
-            val parsed = parseVoiceItemPhrase(segment)
-            val rate = parsed.third
-            val quantity = parsed.second
-            if (rate != null && quantity != null) output.add(Triple(itemMatch.first, quantity, rate))
-            cursor = if (nextStart < transcriptTokens.size) nextStart else transcriptTokens.size
-        }
-        if (output.isEmpty()) {
-            val parsed = parseVoiceItemPhrase(raw)
-            val spokenName = tokens(parsed.first).map(::canonicalToken)
-            if (parsed.second != null && parsed.third != null && spokenName.isNotEmpty()) {
-                val candidate = names.firstOrNull { (_, savedTokens) ->
-                    savedTokens == spokenName ||
-                        (spokenName.size == 1 && savedTokens.size == 1 &&
-                            (spokenName[0].startsWith(savedTokens[0]) || savedTokens[0].startsWith(spokenName[0])))
-                }
-                if (candidate != null) output.add(Triple(candidate.first, parsed.second, parsed.third))
-            }
-        }
-        return output
+    /** Converts common Hindi/English garment names to a consistent English bill label. */
+    private fun canonicalVoiceItemName(spoken: String, knownNames: List<String>): String {
+        fun key(value: String) = value.trim().lowercase(java.util.Locale.ROOT)
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").replace(Regex("\\s+"), " ").trim()
+        val aliases = linkedMapOf(
+            "नाइट सूट" to "NIGHT SUIT", "night suit" to "NIGHT SUIT", "नाईट सूट" to "NIGHT SUIT",
+            "कुर्ता पजामा" to "KURTA PAJAMA", "कुर्ता-पजामा" to "KURTA PAJAMA", "kurta pajama" to "KURTA PAJAMA", "kurta pyjama" to "KURTA PAJAMA",
+            "पैंट शर्ट" to "PANT SHIRT", "पेंट शर्ट" to "PANT SHIRT", "pant shirt" to "PANT SHIRT",
+            "सूट" to "SUIT", "सू्ट" to "SUIT", "suit" to "SUIT",
+            "कुर्ता" to "KURTA", "kurta" to "KURTA", "पजामा" to "PAJAMA", "पायजामा" to "PAJAMA", "pajama" to "PAJAMA", "pyjama" to "PAJAMA",
+            "पैंट" to "PANT", "पेंट" to "PANT", "pant" to "PANT",
+            "शर्ट" to "SHIRT", "shirt" to "SHIRT", "टी शर्ट" to "T SHIRT", "टी-शर्ट" to "T SHIRT", "t shirt" to "T SHIRT", "t-shirt" to "T SHIRT",
+            "नाइट पैंट" to "NIGHT PANT", "night pant" to "NIGHT PANT",
+            "दुपट्टा" to "DUPATTA", "dupatta" to "DUPATTA", "साड़ी" to "SAREE", "साडी" to "SAREE", "saree" to "SAREE",
+            "लेहंगा" to "LEHENGA", "लहंगा" to "LEHENGA", "lehenga" to "LEHENGA"
+        )
+        val spokenKey = key(spoken)
+        aliases.entries.firstOrNull { key(it.key) == spokenKey }?.value?.let { return it }
+        // Prefer an existing English master-item label when it represents the same phrase.
+        knownNames.firstOrNull { key(it) == spokenKey && it.any { ch -> ch in 'A'..'Z' || ch in 'a'..'z' } }
+            ?.let { return it.trim().uppercase(java.util.Locale.ROOT) }
+        // Keep already-English/custom item names readable and consistent in uppercase.
+        if (spoken.any { it in 'A'..'Z' || it in 'a'..'z' }) return spoken.trim().uppercase(java.util.Locale.ROOT)
+        return spoken.trim()
     }
 
     /** Splits a spoken item phrase into an item name and an optional trailing price. */
