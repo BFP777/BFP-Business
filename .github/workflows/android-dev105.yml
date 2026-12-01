@@ -1,11 +1,11 @@
-name: BFP Business Pro Signed APK DEV136
+name: BFP Business Pro Signed APK DEV137
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV136-Voice-One-Command-Rebuild-Source.zip'
+      - 'BFP-Business-Pro-DEV137-English-Voice-Item-Names-Source.zip'
       - '.github/workflows/android-dev105.yml'
 
 permissions:
@@ -15,37 +15,52 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout DEV136 repository
+      - name: Checkout DEV137 repository
         uses: actions/checkout@v4
 
-      - name: Import DEV136 source ZIP into project root
+      - name: Import DEV137 source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV136-Voice-One-Command-Rebuild-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV137-English-Voice-Item-Names-Source.zip"
           test -f "$ZIP_FILE" || { echo "Missing source ZIP: $ZIP_FILE"; exit 1; }
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
-          sed -i 's/5\.69\.0/5.69.1/g; s/579/580/g' tools/verify_dev113_dashboard_ui.py
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
-          echo "DEV136 ZIP imported."
+          echo "DEV137 source imported."
 
-      - name: Run DEV136 voice and dashboard checks
+      - name: Verify DEV137 English voice item names
+        run: python3 tools/verify_dev137_english_voice_names.py
+
+      - name: Verify DEV136 voice billing foundation
+        run: python3 tools/verify_dev136_voice_one_command.py
+
+      - name: Verify dashboard and legacy module checks
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/verify_dev136_voice_one_command.py
+          # Bring historical version assertions forward to this source ZIP's version.
+          sed -i \
+            -e 's/5\.69\.0/5.70.0/g' \
+            -e 's/5\.69\.1/5.70.0/g' \
+            -e 's/579/581/g' \
+            -e 's/580/581/g' \
+            tools/verify_dev113_dashboard_ui.py \
+            tools/verify_dev125_bank_module.py
           python3 tools/verify_dev113_dashboard_ui.py
+          python3 tools/verify_dev125_bank_module.py
+          python3 tools/verify_dev126_transaction_dates.py
+          python3 tools/verify_dev127_payment_date_button.py
 
-      - name: Verify Android project and DEV136 version
+      - name: Verify Android project and DEV137 version
         shell: bash
         run: |
           set -euo pipefail
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
-          grep -q 'versionCode = 580' app/build.gradle.kts
-          grep -q 'versionName = "5.69.1"' app/build.gradle.kts
-          echo "DEV136 Android project verified."
+          grep -q 'versionCode = 581' app/build.gradle.kts
+          grep -q 'versionName = "5.70.0"' app/build.gradle.kts
+          echo "DEV137 Android project verified."
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -83,10 +98,10 @@ jobs:
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Build DEV136 signed release APK
+      - name: Build DEV137 signed release APK
         run: gradle --no-daemon :app:assembleRelease
 
-      - name: Verify release APK signature and version
+      - name: Verify DEV137 release APK signature and version
         shell: bash
         run: |
           set -euo pipefail
@@ -95,12 +110,12 @@ jobs:
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)
           test -n "$BUILD_TOOLS"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='in.bhajan.bfpbusinesspro' versionCode='580' versionName='5.69.1'"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='in.bhajan.bfpbusinesspro' versionCode='581' versionName='5.70.0'"
 
-      - name: Upload DEV136 signed APK
+      - name: Upload DEV137 signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV136
+          name: BFP-Business-Pro-Signed-DEV137
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
