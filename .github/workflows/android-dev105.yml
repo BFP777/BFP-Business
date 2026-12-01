@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-    - 'BFP-Business-Pro-DEV137-English-Voice-Item-Names-Fixed-Source.zip'
-      -'.github/workflows/android-dev105.yml'
+      - 'BFP-Business-Pro-DEV137-English-Voice-Item-Names-Fixed-Source.zip'
+      - '.github/workflows/android-dev105.yml'
 
 permissions:
   contents: read
