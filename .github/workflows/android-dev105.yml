@@ -32,7 +32,7 @@ jobs:
           echo "DEV138 source imported."
 
       - name: Verify DEV138 continuous voice
-        run: python3 tools/verify_dev138_continuous_voice.py.py
+        run: python3 tools/verify_dev138_continuous_voice.py
 
       - name: Verify DEV136 voice billing foundation
         run: python3 tools/verify_dev136_voice_one_command.py
