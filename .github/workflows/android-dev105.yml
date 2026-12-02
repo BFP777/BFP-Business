@@ -1,11 +1,11 @@
-name: BFP Business Pro Signed APK DEV138
+name: BFP-Business-Pro-DEV139-Hindi-Quantity-Recognition-Source.zip
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV138-Continuous-Voice-Fix-Source.zip'
+      - 'BFP-Business-Pro-DEV139-Hindi-Quantity-Recognition-Source.zip'
       - '.github/workflows/android-dev105.yml'
 
 permissions:
@@ -15,24 +15,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout DEV138 repository
+      - name: Checkout DEV139 repository
         uses: actions/checkout@v4
 
-      - name: Import DEV138 source ZIP
+      - name: Import DEV139 source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV138-Continuous-Voice-Fix-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV139-Hindi-Quantity-Recognition-Source.zip""
           test -f "$ZIP_FILE" || { echo "Missing source ZIP: $ZIP_FILE"; exit 1; }
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
-          echo "DEV138 source imported."
+          echo "DEV139 source imported."
 
-          echo "DEV138 source imported."
+          echo "DEV139 source imported."
 
       - name: Verify DEV138 continuous voice
         run: python3 tools/verify_dev138_continuous_voice.py
+      - name: Verify DEV139 Hindi quantity recognition
+        run: python3 tools/verify_dev139_voice_quantity.py
 
       - name: Verify DEV136 voice billing foundation
         run: python3 tools/verify_dev136_voice_one_command.py
@@ -54,15 +56,15 @@ jobs:
           python3 tools/verify_dev126_transaction_dates.py
           python3 tools/verify_dev127_payment_date_button.py
 
-      - name: Verify Android project and DEV138 version
+      - name: Verify Android project and DEV139 version
         shell: bash
         run: |
           set -euo pipefail
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
-          grep -q 'versionCode = 582' app/build.gradle.kts
-          grep -q 'versionName = "5.70.1"' app/build.gradle.kts
-          echo "DEV138 Android project verified."
+          grep -q 'versionCode = 583' app/build.gradle.kts
+          grep -q 'versionName = "5.70.2"' app/build.gradle.kts
+          echo "DEV139 Android project verified."
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -100,10 +102,10 @@ jobs:
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Build DEV138 signed release APK
+      - name: Build DEV139 signed release APK
         run: gradle --no-daemon :app:assembleRelease
 
-      - name: Verify DEV138 release APK signature and version
+      - name: Verify DEV139 release APK signature and version
         shell: bash
         run: |
           set -euo pipefail
@@ -114,7 +116,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "package: name='in.bhajan.bfpbusinesspro' versionCode='582' versionName='5.70.1'"
 
-      - name: Upload DEV138 signed APK
+      - name: Upload DEV139 signed APK
         uses: actions/upload-artifact@v4
         with:
           name: BFP-Business-Pro-Signed-DEV138
