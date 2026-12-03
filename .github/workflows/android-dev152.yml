@@ -1,0 +1,121 @@
+name: BFP Business Pro DEV152 Numeric Keyboard and Voice Quantity Fix
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'BFP-Business-Pro-DEV152-Numeric-Keyboard-Voice-Quantity-Fix-Source.zip'
+      - '.github/workflows/android-dev152.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import DEV152 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="BFP-Business-Pro-DEV152-Numeric-Keyboard-Voice-Quantity-Fix-Source.zip"
+          test -s "$ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/java/in/bhajan/bfpbusinesspro/data/BfpDatabase.kt
+
+      - name: Validate and remove invalid Room schema snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import json
+          from pathlib import Path
+          schema_dir = Path("app/schemas")
+          schema_dir.mkdir(parents=True, exist_ok=True)
+          removed = []
+          for path in schema_dir.rglob("*.json"):
+              try:
+                  raw = path.read_text(encoding="utf-8-sig")
+                  if not raw.strip():
+                      raise ValueError("empty schema")
+                  data = json.loads(raw)
+                  if not isinstance(data, dict) or "database" not in data:
+                      raise ValueError("not a Room schema document")
+              except Exception as exc:
+                  removed.append((str(path), str(exc)))
+                  path.unlink()
+          for path, reason in removed:
+              print(f"Removed invalid Room schema snapshot: {path} ({reason})")
+          print(f"Room schema preflight complete; removed {len(removed)} invalid file(s).")
+          PYCODE
+          if find app/schemas -type f -name '*.json' -size 0 | grep -q .; then
+            echo "Empty Room schema JSON remains" >&2
+            exit 1
+          fi
+
+      - name: Verify DEV152 source and billing behavior
+        run: |
+          python3 tools/verify_dev150_quick_scroll_next_fields.py
+          python3 tools/verify_dev152_numeric_keyboard_voice_quantity.py
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          s = Path("app/build.gradle.kts").read_text()
+          assert 'versionCode = 596' in s
+          assert 'versionName = "5.82.0"' in s
+          print("PASS: DEV152 version metadata")
+          PYCODE
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Configure release signing
+        env:
+          STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/release-key.jks"
+          echo "$STORE_B64" | base64 --decode > "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
+          echo "BFP_KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build signed APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify APK signature and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt" dump badging "$APK" | grep "versionCode='596'"
+          "$BT/aapt" dump badging "$APK" | grep "versionName='5.82.0'"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-Signed-DEV152
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
