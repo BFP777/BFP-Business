@@ -47,12 +47,22 @@ jobs:
           MODEL_DIR="$(dirname "$(dirname "$FINAL_MDL")")"
           echo "Detected model directory: $MODEL_DIR"
           test -s "$MODEL_DIR/conf/mfcc.conf" || { echo "ERROR: conf/mfcc.conf missing"; find "$MODEL_DIR" -maxdepth 3 -type f | head -n 80; exit 1; }
-          test -s "$MODEL_DIR/graph/HCLG.fst" || { echo "ERROR: graph/HCLG.fst missing"; find "$MODEL_DIR" -maxdepth 3 -type f | head -n 80; exit 1; }
+          # The official SMALL Hindi model uses the split decoding graph (HCLr.fst + Gr.fst),
+          # not the single large-model graph file (HCLG.fst).
+          if [ ! -s "$MODEL_DIR/graph/HCLr.fst" ] || [ ! -s "$MODEL_DIR/graph/Gr.fst" ]; then
+            echo "ERROR: expected small-model graph files graph/HCLr.fst and graph/Gr.fst were not both found."
+            echo "Detected graph files:"
+            find "$MODEL_DIR/graph" -maxdepth 3 -type f -printf '%P (%s bytes)\n' | sort
+            exit 1
+          fi
+          test -s "$MODEL_DIR/graph/phones/word_boundary.int" || { echo "ERROR: graph/phones/word_boundary.int missing"; find "$MODEL_DIR/graph" -maxdepth 3 -type f -printf '%P (%s bytes)\n'; exit 1; }
           mkdir -p app/src/main/assets
           cp -a "$MODEL_DIR" app/src/main/assets/vosk-model-small-hi-0.22
           test -s app/src/main/assets/vosk-model-small-hi-0.22/am/final.mdl
           test -s app/src/main/assets/vosk-model-small-hi-0.22/conf/mfcc.conf
-          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/HCLG.fst
+          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/HCLr.fst
+          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/Gr.fst
+          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/phones/word_boundary.int
 
       - name: Verify preserved billing features and DEV156 offline voice
         shell: bash
