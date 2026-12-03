@@ -1,12 +1,12 @@
-name: BFP Business Pro DEV156 Offline Voice Billing
+name: BFP Business Pro DEV157 Offline Voice UUID Fix
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV156-Offline-Voice-Quick-Items-Source.zip'
-      - '.github/workflows/android-dev156.yml'
+      - 'BFP-Business-Pro-DEV157-Offline-Voice-UUID-Fix-Source.zip'
+      - '.github/workflows/android-dev157.yml'
 
 permissions:
   contents: read
@@ -17,11 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Import DEV156 source
+      - name: Import DEV157 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV156-Offline-Voice-Quick-Items-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV157-Offline-Voice-UUID-Fix-Source.zip"
           test -s "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
@@ -34,43 +34,23 @@ jobs:
           mkdir -p app/src/main/assets
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/vosk-hi.zip" \
             https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip
-          mkdir -p "$RUNNER_TEMP/vosk-hi"
-          unzip -o "$RUNNER_TEMP/vosk-hi.zip" -d "$RUNNER_TEMP/vosk-hi"
-          echo "Extracted model archive. Searching for acoustic model..."
-          FINAL_MDL="$(find "$RUNNER_TEMP/vosk-hi" -type f -path '*/am/final.mdl' -print -quit)"
-          if [ -z "$FINAL_MDL" ]; then
-            echo "ERROR: am/final.mdl was not found in the downloaded Vosk archive."
-            echo "Archive contents (first 80 entries):"
-            unzip -l "$RUNNER_TEMP/vosk-hi.zip" | head -n 85
-            exit 1
-          fi
-          MODEL_DIR="$(dirname "$(dirname "$FINAL_MDL")")"
-          echo "Detected model directory: $MODEL_DIR"
-          test -s "$MODEL_DIR/conf/mfcc.conf" || { echo "ERROR: conf/mfcc.conf missing"; find "$MODEL_DIR" -maxdepth 3 -type f | head -n 80; exit 1; }
-          # The official SMALL Hindi model uses the split decoding graph (HCLr.fst + Gr.fst),
-          # not the single large-model graph file (HCLG.fst).
-          if [ ! -s "$MODEL_DIR/graph/HCLr.fst" ] || [ ! -s "$MODEL_DIR/graph/Gr.fst" ]; then
-            echo "ERROR: expected small-model graph files graph/HCLr.fst and graph/Gr.fst were not both found."
-            echo "Detected graph files:"
-            find "$MODEL_DIR/graph" -maxdepth 3 -type f -printf '%P (%s bytes)\n' | sort
-            exit 1
-          fi
-          test -s "$MODEL_DIR/graph/phones/word_boundary.int" || { echo "ERROR: graph/phones/word_boundary.int missing"; find "$MODEL_DIR/graph" -maxdepth 3 -type f -printf '%P (%s bytes)\n'; exit 1; }
-          mkdir -p app/src/main/assets
+          unzip -q "$RUNNER_TEMP/vosk-hi.zip" -d "$RUNNER_TEMP/vosk-hi"
+          MODEL_DIR="$RUNNER_TEMP/vosk-hi/vosk-model-small-hi-0.22"
+          test -s "$MODEL_DIR/am/final.mdl"
+          test -s "$MODEL_DIR/conf/mfcc.conf"
+          test -s "$MODEL_DIR/graph/HCLr.fst"
+          test -s "$MODEL_DIR/graph/Gr.fst"
+          test -s "$MODEL_DIR/graph/phones/word_boundary.int"
           cp -a "$MODEL_DIR" app/src/main/assets/vosk-model-small-hi-0.22
           test -s app/src/main/assets/vosk-model-small-hi-0.22/am/final.mdl
-          test -s app/src/main/assets/vosk-model-small-hi-0.22/conf/mfcc.conf
-          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/HCLr.fst
-          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/Gr.fst
-          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/phones/word_boundary.int
 
-      - name: Verify preserved billing features and DEV156 offline voice
+      - name: Verify preserved billing features and DEV157 offline voice
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/verify_dev150_quick_scroll_next_fields.py
           python3 tools/verify_dev152_numeric_keyboard_voice_quantity.py
-          python3 tools/verify_dev156_offline_voice_quick_add.py
+          python3 tools/verify_dev157_offline_voice_quick_add.py
 
       - uses: actions/setup-java@v4
         with:
@@ -112,12 +92,12 @@ jobs:
           test -n "$APK"
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BT/apksigner" verify --verbose "$APK"
-          "$BT/aapt" dump badging "$APK" | grep "versionCode='600'"
-          "$BT/aapt" dump badging "$APK" | grep "versionName='5.86.0'"
+          "$BT/aapt" dump badging "$APK" | grep "versionCode='601'"
+          "$BT/aapt" dump badging "$APK" | grep "versionName='5.87.0'"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV156
+          name: BFP-Business-Pro-Signed-DEV157
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
