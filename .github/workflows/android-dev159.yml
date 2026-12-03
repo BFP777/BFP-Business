@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV159-Offline-Voice-MainThread-Fix-Source.zip'
+      - 'BFP-Business-Pro-DEV159-Offline-Voice-Verification-Fix-Source.zip'
       - '.github/workflows/android-dev159.yml'
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV159-Offline-Voice-README-Directory-Fix-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV159-Offline-Voice-Verification-Fix-Source.zip"
           test -s "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
