@@ -34,13 +34,25 @@ jobs:
           mkdir -p app/src/main/assets
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/vosk-hi.zip" \
             https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip
-          unzip -q "$RUNNER_TEMP/vosk-hi.zip" -d "$RUNNER_TEMP/vosk-hi"
-          MODEL_DIR="$RUNNER_TEMP/vosk-hi/vosk-model-small-hi-0.22"
-          test -s "$MODEL_DIR/am/final.mdl"
-          test -s "$MODEL_DIR/conf/mfcc.conf"
-          test -s "$MODEL_DIR/graph/HCLG.fst"
+          mkdir -p "$RUNNER_TEMP/vosk-hi"
+          unzip -o "$RUNNER_TEMP/vosk-hi.zip" -d "$RUNNER_TEMP/vosk-hi"
+          echo "Extracted model archive. Searching for acoustic model..."
+          FINAL_MDL="$(find "$RUNNER_TEMP/vosk-hi" -type f -path '*/am/final.mdl' -print -quit)"
+          if [ -z "$FINAL_MDL" ]; then
+            echo "ERROR: am/final.mdl was not found in the downloaded Vosk archive."
+            echo "Archive contents (first 80 entries):"
+            unzip -l "$RUNNER_TEMP/vosk-hi.zip" | head -n 85
+            exit 1
+          fi
+          MODEL_DIR="$(dirname "$(dirname "$FINAL_MDL")")"
+          echo "Detected model directory: $MODEL_DIR"
+          test -s "$MODEL_DIR/conf/mfcc.conf" || { echo "ERROR: conf/mfcc.conf missing"; find "$MODEL_DIR" -maxdepth 3 -type f | head -n 80; exit 1; }
+          test -s "$MODEL_DIR/graph/HCLG.fst" || { echo "ERROR: graph/HCLG.fst missing"; find "$MODEL_DIR" -maxdepth 3 -type f | head -n 80; exit 1; }
+          mkdir -p app/src/main/assets
           cp -a "$MODEL_DIR" app/src/main/assets/vosk-model-small-hi-0.22
           test -s app/src/main/assets/vosk-model-small-hi-0.22/am/final.mdl
+          test -s app/src/main/assets/vosk-model-small-hi-0.22/conf/mfcc.conf
+          test -s app/src/main/assets/vosk-model-small-hi-0.22/graph/HCLG.fst
 
       - name: Verify preserved billing features and DEV156 offline voice
         shell: bash
