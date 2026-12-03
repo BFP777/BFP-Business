@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV155-Quick-Items-Alphabetical-Fix2-Source.zip'
+      - 'BFP-Business-Pro-DEV155-Quick-Items-Alphabetical-Fix3-Source.zip'
       - '.github/workflows/android-dev155.yml'
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV155-Quick-Items-Alphabetical-Fix2-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV155-Quick-Items-Alphabetical-Fix3-Source.zip"
           test -s "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
