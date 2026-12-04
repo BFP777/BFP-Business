@@ -26,6 +26,9 @@ jobs:
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
+          # Fail early with a clear message if the imported source archive is incomplete.
+          test -s tools/verify_dev174_two_step_voice_billing.py || { echo 'ERROR: DEV174 verifier missing from imported source ZIP'; find . -maxdepth 3 -type f | sort | head -200; exit 1; }
+          python3 -m py_compile tools/verify_dev174_two_step_voice_billing.py
 
       - name: Verify Vosk is fully removed and billing remains intact
         shell: bash
