@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV173-Smart-Voice-Engine-Source.zip'
+      - 'BFP-Business-Pro-DEV173-Smart-Voice-Engine-Maven-Fix-Source.zip'
       - '.github/workflows/android-dev173.yml'
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV173-Smart-Voice-Engine-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV173-Smart-Voice-Engine-Maven-Fix-Source.zip"
           test -s "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -f settings.gradle.kts
