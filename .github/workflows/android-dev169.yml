@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'BFP-Business-Pro-DEV169-Quick-Items-Independent-Scroll-Source.zip'
-      - '.github/workflows/android-dev168.yml'
+      - '.github/workflows/android-dev169.yml'
 
 permissions:
   contents: read
