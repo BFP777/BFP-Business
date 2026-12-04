@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV174 Smart Voice Engine
+name: BFP Business Pro DEV174 Two-Step Voice Billing
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Import DEV174 source with Smart Voice Engine
+      - name: Import DEV174 source with Two-Step Voice Billing
         shell: bash
         run: |
           set -euo pipefail
@@ -38,8 +38,8 @@ jobs:
           python3 tools/verify_dev171_quick_item_tap_long_press.py
           python3 tools/verify_dev172_party_details_transaction_menu.py
 
-      - name: Verify DEV174 Smart Voice Engine integration
-        run: python3 tools/verify_dev173_smart_voice_engine.py
+      - name: Verify DEV174 Two-Step Voice Billing integration
+        run: python3 tools/verify_dev174_two_step_voice_billing.py
 
       - name: Verify preserved billing features and DEV164 fixes
         shell: bash
