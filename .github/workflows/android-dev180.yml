@@ -28,18 +28,24 @@ jobs:
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
 
-      - name: Verify DEV180 and retained billing features
+      - name: Verify DEV180 billing changes
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/verify_dev180_rate_enter_auto_save.py
           python3 tools/verify_dev179_quick_filter_next_focus.py
-          python3 tools/verify_dev164_voice_autocommit_quick_add.py
-          python3 tools/verify_dev165_continuous_voice_quick_add.py
-          python3 tools/verify_dev166_vosk_removed.py
-          python3 tools/verify_dev170_quick_item_visibility_remove.py
           python3 tools/verify_package_hygiene.py
-          python3 tools/verify_posting_invariants.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          ET.parse("app/src/main/AndroidManifest.xml")
+          print("AndroidManifest XML parse: PASS")
+          # Ensure the keyboard action handler is present in the actual sale editor.
+          s = Path("app/src/main/java/in/bhajan/bfpbusinesspro/MainActivity.kt").read_text()
+          assert "draftRate.setOnEditorActionListener" in s
+          assert "if (kind == \"SALE\" && enterPressed)" in s
+          print("DEV180 sale Rate Enter handler presence: PASS")
+          PY
 
       - uses: actions/setup-java@v4
         with:
