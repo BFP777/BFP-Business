@@ -85,12 +85,12 @@ jobs:
           test -n "$APK"
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BT/apksigner" verify --verbose "$APK"
-          "$BT/aapt" dump badging "$APK" | grep "versionCode='636'"
-          "$BT/aapt" dump badging "$APK" | grep "versionName='6.5.8'"
+          "$BT/aapt" dump badging "$APK" | grep "versionCode='637'"
+          "$BT/aapt" dump badging "$APK" | grep "versionName='6.5.9'"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV191
+          name: BFP-Business-Pro-Signed-DEV192
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
