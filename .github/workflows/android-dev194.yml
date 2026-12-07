@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV194-Party-First-Sale-Purchase-Source.zip'
+      - 'BFP-Business-Pro-DEV194-Fix1-Party-First-Sale-Purchase-Source.zip'
       - '.github/workflows/android-dev194.yml'
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV194-Party-First-Sale-Purchase-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV194-Fix1-Party-First-Sale-Purchase-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
