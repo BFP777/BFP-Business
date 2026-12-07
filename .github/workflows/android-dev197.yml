@@ -1,12 +1,12 @@
-name: BFP Business Pro DEV197 OCR Accuracy Update
+name: BFP Business Pro DEV198 SALE PDF Crown Logo Update
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV197-OCR-Accuracy-Source.zip'
-      - '.github/workflows/android-dev197.yml'
+      - 'BFP-Business-Pro-DEV198-SALE-PDF-Crown-Logo-Source.zip'
+      - '.github/workflows/android-dev198.yml'
 
 permissions:
   contents: read
@@ -17,21 +17,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Import DEV197 source
+      - name: Import DEV198 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV197-OCR-Accuracy-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV198-SALE-PDF-Crown-Logo-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
 
-      - name: Verify DEV197 supplier bill OCR accuracy and retained BFP features
+      - name: Verify DEV198 compiler fix and SALE PDF crown logo design and retained BFP features
         run: |
           set -euo pipefail
-          python3 tools_verify_dev197.py
+          python3 tools_verify_dev198.py
           python3 tools/verify_package_hygiene.py
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -79,12 +79,12 @@ jobs:
           test -n "$APK"
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BT/apksigner" verify --verbose "$APK"
-          "$BT/aapt" dump badging "$APK" | grep "versionCode='642'"
-          "$BT/aapt" dump badging "$APK" | grep "versionName='6.6.4'"
+          "$BT/aapt" dump badging "$APK" | grep "versionCode='643'"
+          "$BT/aapt" dump badging "$APK" | grep "versionName='6.6.5'"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV197
+          name: BFP-Business-Pro-Signed-DEV198
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
