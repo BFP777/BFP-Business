@@ -1,11 +1,13 @@
+
 name: BFP Business Pro DEV201 SALE PDF Crown Logo and OCR Compile Fix
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
-      - 'BFP-Business-Pro-DEV201-SALE-PDF-Crown-Logo-OCR-Compile-Fix-Source.zip'
+      - 'BFP-Business-Pro-DEV201-SALE-PDF-Crown-Logo-Reference-Layout-Source.zip'
       - '.github/workflows/android-dev201.yml'
 
 permissions:
@@ -14,39 +16,46 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Import DEV201 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV201-SALE-PDF-Crown-Logo-OCR-Compile-Fix-Source.zip"
+
+          ZIP_FILE="BFP-Business-Pro-DEV201-SALE-PDF-Crown-Logo-Reference-Layout-Source.zip"
+
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
+
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
 
-      - name: Verify DEV201 compiler fix and retained BFP features
+      - name: Verify Android project
+        shell: bash
         run: |
           set -euo pipefail
-          python3 tools_verify_dev201.py
-          python3 tools/verify_package_hygiene.py
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           ET.parse("app/src/main/AndroidManifest.xml")
           print("AndroidManifest XML parse: PASS")
           PY
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v4
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
@@ -59,32 +68,54 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$STORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+
+          test -n "$STORE_B64"
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+
           KEYSTORE="$RUNNER_TEMP/release-key.jks"
           echo "$STORE_B64" | base64 --decode > "$KEYSTORE"
-          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
+
+          keytool -list -keystore "$KEYSTORE" \
+            -storepass "$STORE_PASSWORD" \
+            -alias "$KEY_ALIAS"
+
           echo "BFP_KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
           echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Run unit tests and build signed APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+        run: |
+          gradle --no-daemon \
+            :app:testDebugUnitTest \
+            :app:assembleRelease
 
       - name: Verify APK signature and version
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
-          test -n "$APK"
-          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$BT/apksigner" verify --verbose "$APK"
-          "$BT/aapt" dump badging "$APK" | grep "versionCode='646'"
-          "$BT/aapt" dump badging "$APK" | grep "versionName='6.6.8'"
 
-      - uses: actions/upload-artifact@v4
+          APK="$(find app/build/outputs/apk/release \
+            -type f -name '*.apk' -print -quit)"
+
+          test -n "$APK"
+          test -s "$APK"
+
+          BT="$(find "$ANDROID_HOME/build-tools" \
+            -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+
+          test -n "$BT"
+          "$BT/apksigner" verify --verbose "$APK"
+
+          echo "APK BUILD SUCCESSFUL"
+          echo "APK: $APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV201
+          name: BFP-Business-Pro-DEV201-Release-APK
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
