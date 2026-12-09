@@ -1,0 +1,78 @@
+
+name: BFP Signing Key Backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-encrypted-signing-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+          BACKUP_PASSWORD: ${{ secrets.BFP_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD BACKUP_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::A required repository secret is missing: $name"
+              exit 1
+            fi
+          done
+
+      - name: Build and encrypt backup
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+          BACKUP_PASSWORD: ${{ secrets.BFP_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          WORK_DIR="$RUNNER_TEMP/bfp-signing-backup"
+          mkdir -p "$WORK_DIR"
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$WORK_DIR/release-key.jks"
+          test -s "$WORK_DIR/release-key.jks"
+
+          export WORK_DIR
+          python3 <<'PY'
+          import json, os
+          path = os.path.join(os.environ["WORK_DIR"], "signing-details.json")
+          data = {
+              "keystore_file": "release-key.jks",
+              "keystore_password": os.environ["KEYSTORE_PASSWORD"],
+              "key_alias": os.environ["KEY_ALIAS"],
+              "key_password": os.environ["KEY_PASSWORD"],
+          }
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+          PY
+
+          tar -czf "$RUNNER_TEMP/bfp-signing-backup.tar.gz" -C "$WORK_DIR" .
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+            -in "$RUNNER_TEMP/bfp-signing-backup.tar.gz" \
+            -out "$RUNNER_TEMP/BFP-Signing-Backup.tar.gz.enc" \
+            -pass env:BACKUP_PASSWORD
+
+          rm -f "$RUNNER_TEMP/bfp-signing-backup.tar.gz"
+          test -s "$RUNNER_TEMP/BFP-Signing-Backup.tar.gz.enc"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Signing-Backup-${{ github.run_number }}
+          path: ${{ runner.temp }}/BFP-Signing-Backup.tar.gz.enc
+          if-no-files-found: error
+          retention-days: 30
