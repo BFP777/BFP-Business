@@ -1,11 +1,11 @@
-name: BFP Business Pro DEV213 Party Payment Reminder
+name: BFP Business Pro DEV213 Header and Party List Fix
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV213-Party-Payment-Reminder-Source.zip'
+      - 'BFP-Business-Pro-DEV213-Header-Party-List-Fix-Source.zip'
       - '.github/workflows/android-dev213.yml'
 
 permissions:
@@ -16,17 +16,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Import DEV213 source
+
+      - name: Import DEV213 updated source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV213-Party-Payment-Reminder-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV213-Header-Party-List-Fix-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
-      - name: Verify DEV212 dashboard privacy and retained features
+
+      - name: Verify DEV213 source and retained features
         shell: bash
         run: |
           set -euo pipefail
@@ -37,14 +39,18 @@ jobs:
           ET.parse("app/src/main/AndroidManifest.xml")
           print("AndroidManifest XML parse: PASS")
           PY
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: android-actions/setup-android@v4
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Configure release signing
         env:
           STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
@@ -62,8 +68,10 @@ jobs:
           echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Run unit tests and build signed APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
       - name: Verify APK signature and version
         shell: bash
         run: |
@@ -74,9 +82,10 @@ jobs:
           "$BT/apksigner" verify --verbose "$APK"
           "$BT/aapt" dump badging "$APK" | grep "versionCode='658'"
           "$BT/aapt" dump badging "$APK" | grep "versionName='6.8.0'"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV213
+          name: BFP-Business-Pro-Signed-DEV213-Header-Party-List-Fix
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
