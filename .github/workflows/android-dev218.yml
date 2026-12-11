@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'BFP-Business-Pro-DEV218-Party-Transaction-Edit-Delete-Source.zip'
+      - 'android-dev218.yml'
       - '.github/workflows/android-dev218.yml'
 
 permissions:
@@ -14,6 +15,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Import DEV217 source
@@ -33,6 +36,8 @@ jobs:
           python3 tools_verify_dev216_party_ledger.py
           python3 tools_verify_dev218_party_transaction_actions.py
           python3 tools_verify_dev216_number_series.py
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
+          find . -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
           python3 tools/verify_package_hygiene.py
           python3 - <<'PY2'
           import xml.etree.ElementTree as ET
@@ -78,7 +83,7 @@ jobs:
           "$BT/aapt" dump badging "$APK" | grep "versionName='6.8.5'"
       - uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-Signed-DEV217
+          name: BFP-Business-Pro-Signed-DEV218
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
