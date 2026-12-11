@@ -34,7 +34,7 @@ jobs:
           python3 tools_verify_dev218_party_transaction_actions.py
           python3 tools_verify_dev216_number_series.py
           python3 tools_verify_dev219_edit_screen_crash.py
-          python3 tools_verify_dev221_supplier_edit_compile.py
+          python3 tools_verify_dev220_supplier_edit_compile.py
           python3 tools/verify_package_hygiene.py
           python3 - <<'PY2'
           import xml.etree.ElementTree as ET
