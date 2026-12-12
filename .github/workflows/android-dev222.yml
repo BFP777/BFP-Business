@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV222-Recycle-Bin-90-Day-Source.zip'
+      - 'BFP-Business-Pro-DEV222-FIX1-Recycle-Bin-90-Day-Source.zip'
       - '.github/workflows/android-dev222.yml'
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV222-Recycle-Bin-90-Day-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV222-FIX1-Recycle-Bin-90-Day-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
