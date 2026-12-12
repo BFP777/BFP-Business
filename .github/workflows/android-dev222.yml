@@ -14,18 +14,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev222check
     steps:
       - uses: actions/checkout@v4
       - name: Import DEV222 source
         shell: bash
         run: |
           set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
           ZIP_FILE="BFP-Business-Pro-DEV222-FIX1-Recycle-Bin-90-Day-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
-          test -s settings.gradle.kts
-          test -s app/build.gradle.kts
+          test -s "$GITHUB_WORKSPACE/dev222check/settings.gradle.kts"
+          test -s "$GITHUB_WORKSPACE/dev222check/app/build.gradle.kts"
       - name: Verify retained features and DEV222 Recycle Bin foundation
         shell: bash
         run: |
