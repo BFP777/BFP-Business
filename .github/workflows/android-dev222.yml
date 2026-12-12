@@ -14,9 +14,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: dev222check
     steps:
       - uses: actions/checkout@v4
       - name: Import DEV222 source
@@ -31,6 +28,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/dev222check/settings.gradle.kts"
           test -s "$GITHUB_WORKSPACE/dev222check/app/build.gradle.kts"
       - name: Verify retained features and DEV222 Recycle Bin foundation
+        working-directory: dev222check
         shell: bash
         run: |
           set -euo pipefail
@@ -55,6 +53,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Configure release signing
+        working-directory: dev222check
         env:
           STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
@@ -72,8 +71,10 @@ jobs:
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Run unit tests and build signed APK
+        working-directory: dev222check
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
       - name: Verify APK signature and version
+        working-directory: dev222check
         shell: bash
         run: |
           set -euo pipefail
