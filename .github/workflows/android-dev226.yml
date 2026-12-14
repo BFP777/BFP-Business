@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Import DEV225 source
+      - name: Import DEV226 source
         shell: bash
         run: |
           set -euo pipefail
@@ -26,7 +26,7 @@ jobs:
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
-      - name: Verify retained features and DEV225 recycle bin
+      - name: Verify retained features and DEV226 dashboard payment flow
         shell: bash
         run: |
           set -euo pipefail
