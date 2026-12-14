@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'BFP-Business-Pro-DEV226-Dashboard-Payment-In-Debtors-Source.zip'
+      - 'BFP-Business-Pro-DEV226-Dashboard-Payment-In-Debtors-Source-NEW.zip''
       - '.github/workflows/android-dev226.yml'
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV226-Dashboard-Payment-In-Debtors-Source.zip""
+          ZIP_FILE="BFP-Business-Pro-DEV226-Dashboard-Payment-In-Debtors-Source.zip"
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
           unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
