@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'BFP-Business-Pro-DEV231-Workflow-Hygiene-Fix-Source.zip'
+      - 'BFP-Business-Pro-DEV231-COMPLETE-BUNDLE.zip'
       - '.github/workflows/android-dev231.yml'
 
 permissions:
@@ -20,10 +21,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV231-Workflow-Hygiene-Fix-Source.zip"
-          test -s "$ZIP_FILE"
-          unzip -t "$ZIP_FILE"
-          unzip -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE"
+          SOURCE_ZIP="BFP-Business-Pro-DEV231-Workflow-Hygiene-Fix-Source.zip"
+          BUNDLE_ZIP="BFP-Business-Pro-DEV231-COMPLETE-BUNDLE.zip"
+          if [ -s "$SOURCE_ZIP" ]; then
+            echo "Found standalone DEV231 source ZIP"
+            unzip -t "$SOURCE_ZIP"
+            unzip -o "$SOURCE_ZIP" -d "$GITHUB_WORKSPACE"
+          elif [ -s "$BUNDLE_ZIP" ]; then
+            echo "Found DEV231 complete bundle; extracting embedded source ZIP"
+            TMP_BUNDLE="$RUNNER_TEMP/dev231-bundle"
+            mkdir -p "$TMP_BUNDLE"
+            unzip -t "$BUNDLE_ZIP"
+            unzip -o "$BUNDLE_ZIP" -d "$TMP_BUNDLE"
+            EMBEDDED_SOURCE="$TMP_BUNDLE/$SOURCE_ZIP"
+            if [ ! -s "$EMBEDDED_SOURCE" ]; then
+              EMBEDDED_SOURCE="$(find "$TMP_BUNDLE" -type f -name "$SOURCE_ZIP" -print -quit)"
+            fi
+            test -n "$EMBEDDED_SOURCE" && test -s "$EMBEDDED_SOURCE"
+            unzip -t "$EMBEDDED_SOURCE"
+            unzip -o "$EMBEDDED_SOURCE" -d "$GITHUB_WORKSPACE"
+          else
+            echo "ERROR: DEV231 source ZIP or complete bundle ZIP is missing."
+            echo "Repository root files:"
+            ls -la
+            exit 1
+          fi
           test -s settings.gradle.kts
           test -s app/build.gradle.kts
       - name: Verify retained features and DEV231 changes
