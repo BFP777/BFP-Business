@@ -47,13 +47,19 @@ jobs:
             ls -la
             exit 1
           fi
-          PROJECT_DIR="$(find "$GITHUB_WORKSPACE" -type f -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit | xargs -r dirname)"
-          if [ -z "$PROJECT_DIR" ] || [ ! -s "$PROJECT_DIR/app/build.gradle.kts" ]; then
-            echo "ERROR: Android project folder not found after extraction."
-            find "$GITHUB_WORKSPACE" -maxdepth 4 -type f \( -name settings.gradle.kts -o -name build.gradle.kts \) -print | head -80
+          PROJECT_DIR=""
+          while IFS= read -r GRADLE_FILE; do
+            if grep -Eq 'versionCode[[:space:]]*=[[:space:]]*677' "$GRADLE_FILE" && grep -Fq 'versionName = "6.8.19"' "$GRADLE_FILE"; then
+              PROJECT_DIR="$(dirname "$(dirname "$GRADLE_FILE")")"
+              break
+            fi
+          done < <(find "$GITHUB_WORKSPACE" -type f -path '*/app/build.gradle.kts' -not -path '*/.gradle/*' -print)
+          if [ -z "$PROJECT_DIR" ] || [ ! -s "$PROJECT_DIR/settings.gradle.kts" ] || [ ! -s "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "ERROR: DEV232 Android project (versionCode 677, versionName 6.8.19) was not found."
+            find "$GITHUB_WORKSPACE" -maxdepth 5 -type f \( -path '*/app/build.gradle.kts' -o -name settings.gradle.kts \) -print | head -100
             exit 1
           fi
-          echo "Android project found at: $PROJECT_DIR"
+          echo "DEV232 Android project found at: $PROJECT_DIR"
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
       - name: Verify retained features and DEV232 live party balance refresh
         id: verify_source
@@ -61,7 +67,11 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_DIR="${{ steps.import_source.outputs.project_dir }}"
-          VERIFY_DIR="$(find "$GITHUB_WORKSPACE" -type f -name tools_verify_dev216_party_ledger.py -not -path '*/.gradle/*' -print -quit | xargs -r dirname)"
+          PROJECT_DIR="${{ steps.import_source.outputs.project_dir }}"
+          VERIFY_DIR="$PROJECT_DIR"
+          if [ ! -s "$VERIFY_DIR/tools_verify_dev216_party_ledger.py" ]; then
+            VERIFY_DIR="$(find "$GITHUB_WORKSPACE" -type f -name tools_verify_dev216_party_ledger.py -not -path '*/.gradle/*' -print -quit | xargs -r dirname)"
+          fi
           if [ -z "$VERIFY_DIR" ]; then
             echo "ERROR: DEV verification scripts were not found in the imported source ZIP."
             find "$GITHUB_WORKSPACE" -maxdepth 4 -type f -name 'tools_verify_*.py' -print | head -80
@@ -86,6 +96,8 @@ jobs:
           python3 tools/verify_package_hygiene.py
           python3 - <<'PY2'
           import xml.etree.ElementTree as ET
+          import os
+          os.chdir("${{ steps.import_source.outputs.project_dir }}")
           ET.parse("app/src/main/AndroidManifest.xml")
           print("AndroidManifest XML parse: PASS")
           PY2
