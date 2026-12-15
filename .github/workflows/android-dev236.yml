@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "BFP-Business-Pro-DEV236-Number-First-Multilingual-Voice-Billing-Source.zip"
+      - "BFP-Business-Pro-DEV236-Number-First-Multilingual-Voice-Billing-FIX1-Source.zip"
       - ".github/workflows/android-dev236.yml"
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV236-Number-First-Multilingual-Voice-Billing-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV236-Number-First-Multilingual-Voice-Billing-FIX1-Source.zip"
           if [ ! -f "$ZIP_FILE" ]; then
             echo "::error::Source ZIP not found in repository root: $ZIP_FILE"
             echo "Upload the DEV236 Source ZIP to the repository root, then run this workflow again."
@@ -72,7 +72,7 @@ jobs:
           from pathlib import Path
           p = Path('app/src/main/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionary.kt').read_text()
           t = Path('app/src/test/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionaryTest.kt').read_text()
-          for token in ['\u0926\u094b', '\u0a26\u09cb', 'eleven', 'twelve', 'twenty']:
+          for token in ['दो', 'ਦੋ', 'ਇੱਕ', 'ਇਕ', 'ਏਕ', 'eleven', 'twelve', 'twenty']:
               assert token in p, f'Missing number alias: {token}'
           assert 'recognizesHindiPunjabiAndEnglishNumbersOneToTwenty' in t
           print('PASS: multilingual quantity aliases 1–20 are present')
