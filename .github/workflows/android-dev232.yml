@@ -18,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Import DEV232 source
+        id: import_source
         shell: bash
         run: |
           set -euo pipefail
@@ -46,9 +47,17 @@ jobs:
             ls -la
             exit 1
           fi
-          test -s settings.gradle.kts
-          test -s app/build.gradle.kts
+          PROJECT_DIR="$(find "$GITHUB_WORKSPACE" -type f -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit | xargs -r dirname)"
+          if [ -z "$PROJECT_DIR" ] || [ ! -s "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "ERROR: Android project folder not found after extraction."
+            find "$GITHUB_WORKSPACE" -maxdepth 4 -type f \( -name settings.gradle.kts -o -name build.gradle.kts \) -print | head -80
+            exit 1
+          fi
+          echo "Android project found at: $PROJECT_DIR"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
       - name: Verify retained features and DEV232 live party balance refresh
+        working-directory: ${{ steps.import_source.outputs.project_dir }}
+        id: verify_source
         shell: bash
         run: |
           set -euo pipefail
@@ -98,12 +107,14 @@ jobs:
           echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Run unit tests and build signed APK
+        working-directory: ${{ steps.import_source.outputs.project_dir }}
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
       - name: Verify APK signature and version
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          PROJECT_DIR="${{ steps.import_source.outputs.project_dir }}"
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk/release" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BT/apksigner" verify --verbose "$APK"
@@ -112,6 +123,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BFP-Business-Pro-Signed-DEV232
-          path: app/build/outputs/apk/release/*.apk
+          path: ${{ steps.import_source.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
