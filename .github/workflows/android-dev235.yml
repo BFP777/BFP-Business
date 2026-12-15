@@ -25,6 +25,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "latest"
+          accept-android-sdk-licenses: true
+          packages: "platform-tools"
+          log-accepted-android-sdk-licenses: false
 
       - name: Import DEV235 source ZIP
         shell: bash
