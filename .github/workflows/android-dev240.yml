@@ -9,26 +9,42 @@ permissions:
 
 jobs:
   build:
+    name: Build DEV240 Release APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Source
+      - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Verify Project Files
+        run: |
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          echo "Project files verified successfully."
+
+      - name: Set Up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      - name: Set Up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant Gradle Permission
-        run: chmod +x gradlew
+      - name: Set Up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Build DEV240 APK
-        run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Build Release APK
+        run: |
+          gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify APK
+        run: |
+          test -f app/build/outputs/apk/release/app-release.apk
+          ls -lh app/build/outputs/apk/release/app-release.apk
 
       - name: Upload DEV240 APK
         uses: actions/upload-artifact@v4
@@ -36,3 +52,4 @@ jobs:
           name: BFP-Business-Pro-DEV240-FIX1-APK
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 14
