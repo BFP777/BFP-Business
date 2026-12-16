@@ -73,7 +73,7 @@ jobs:
           from pathlib import Path
           p = Path('app/src/main/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionary.kt').read_text()
           t = Path('app/src/test/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionaryTest.kt').read_text()
-          for token in ['\u0926\u094b', '\u0a26\u09cb', 'eleven', 'twelve', 'twenty']:
+          for token in ['\u0926\u094b', '\u0a26\u0a4b', 'eleven', 'twelve', 'twenty']:
               assert token in p, f'Missing number alias: {token}'
           assert 'recognizesHindiPunjabiAndEnglishNumbersOneToTwenty' in t
           print('PASS: multilingual quantity aliases 1–20 are present')
