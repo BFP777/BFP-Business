@@ -1,5 +1,5 @@
 
-name: Android DEV240 FIX1 Build
+name: Android DEV240 FIX2 Build
 
 on:
   workflow_dispatch:
@@ -29,8 +29,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set Up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          echo "Android SDK is available."
 
       - name: Set Up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -49,7 +52,7 @@ jobs:
       - name: Upload DEV240 APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV240-FIX1-APK
+          name: BFP-Business-Pro-DEV240-FIX2-APK
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
