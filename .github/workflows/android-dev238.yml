@@ -86,7 +86,7 @@ jobs:
           p = Path("app/build.gradle.kts").read_text()
           assert re.search(r"versionCode\s*=\s*682\b", p), "Expected versionCode 682"
           assert 'versionName = "6.8.24"' in p, "Expected versionName 6.8.24"
-          print("PASS: DEV238 version 681 / 6.8.23")
+          print("PASS: DEV238 version 682 / 6.8.24")
           PY
 
       - name: Configure release signing
