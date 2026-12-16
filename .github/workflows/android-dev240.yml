@@ -1,5 +1,5 @@
 
-name: Android DEV240 FIX2 Build
+name: Android DEV240 FIX3 Build
 
 on:
   workflow_dispatch:
@@ -32,6 +32,7 @@ jobs:
       - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           test -d "$ANDROID_HOME"
           echo "Android SDK is available."
 
@@ -40,19 +41,42 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check Gradle Version
+        run: gradle --version
+
       - name: Build Release APK
         run: |
-          gradle :app:assembleRelease --no-daemon --stacktrace
+          gradle :app:assembleRelease \
+            --no-daemon \
+            --stacktrace
 
-      - name: Verify APK
+      - name: Find and Verify APK
         run: |
-          test -f app/build/outputs/apk/release/app-release.apk
-          ls -lh app/build/outputs/apk/release/app-release.apk
+          echo "Searching for generated APK..."
+
+          mkdir -p dev240-apk
+
+          find app/build/outputs \
+            -type f \
+            -name "*.apk" \
+            -print \
+            -exec cp --parents {} dev240-apk/ \;
+
+          APK_COUNT=$(find dev240-apk -type f -name "*.apk" | wc -l)
+
+          echo "Total APK files found: $APK_COUNT"
+
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "ERROR: No APK file found."
+            exit 1
+          fi
+
+          find dev240-apk -type f -name "*.apk" -ls
 
       - name: Upload DEV240 APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV240-FIX2-APK
-          path: app/build/outputs/apk/release/app-release.apk
+          name: BFP-Business-Pro-DEV240-FIX3-APK
+          path: dev240-apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
