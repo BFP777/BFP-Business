@@ -1,0 +1,138 @@
+name: BFP Business Pro DEV239 Item Popup Above Voice Controls
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "BFP-Business-Pro-DEV239-Keyboard-and-Saved-Item-Picker-Source.zip"
+      - ".github/workflows/android-dev239.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "latest"
+          accept-android-sdk-licenses: true
+          packages: "platform-tools"
+          log-accepted-android-sdk-licenses: false
+
+      - name: Import DEV239 source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="BFP-Business-Pro-DEV239-Keyboard-and-Saved-Item-Picker-Source.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "::error::Source ZIP not found in repository root: $ZIP_FILE"
+            echo "Upload the DEV239 Source ZIP to the repository root, then run this workflow again."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/bfp-dev238-fix2-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-dev238-fix2-source"
+          test -f "$RUNNER_TEMP/bfp-dev238-fix2-source/app/build.gradle.kts"
+          test -f "$RUNNER_TEMP/bfp-dev238-fix2-source/app/src/main/AndroidManifest.xml"
+          echo "PROJECT_DIR=$RUNNER_TEMP/bfp-dev238-fix2-source" >> "$GITHUB_ENV"
+
+      - name: Verify DEV239 and retained features
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          python3 tools_verify_dev216_party_ledger.py
+          python3 tools_verify_dev218_party_transaction_actions.py
+          python3 tools_verify_dev216_number_series.py
+          python3 tools_verify_dev219_edit_screen_crash.py
+          python3 tools_verify_dev220_supplier_edit_compile.py
+          python3 tools_verify_dev222_recycle_bin_foundation.py
+          python3 tools_verify_dev224_recycle_bin_cleanup.py
+          python3 tools_verify_dev225_recycle_bin_bills.py
+          python3 tools_verify_dev226_dashboard_payment_in_debtors.py
+          python3 tools_verify_dev227_payment_in_party_list.py
+          python3 tools_verify_dev228_payment_amount_numeric_keyboard.py
+          python3 tools_verify_dev237_popup_above_voice_controls.py
+          python3 tools_verify_dev229_payment_out_and_party_creation.py
+          python3 tools_verify_dev230_purchase_save.py
+          python3 tools_verify_dev232_live_party_balance.py
+          python3 tools_verify_dev233_bill_payment_datetime.py
+          python3 tools_verify_dev236_number_first_voice.py
+          python3 tools_verify_dev236_continuous_voice.py
+          python3 tools_verify_dev237_current_item_keyboard.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionary.kt').read_text()
+          t = Path('app/src/test/java/in/bhajan/bfpbusinesspro/VoiceNumberDictionaryTest.kt').read_text()
+          for token in ['\u0926\u094b', '\u0a26\u0a4b', 'eleven', 'twelve', 'twenty']:
+              assert token in p, f'Missing number alias: {token}'
+          assert 'recognizesHindiPunjabiAndEnglishNumbersOneToTwenty' in t
+          print('PASS: multilingual quantity aliases 1–20 are present')
+          PY
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path("app/build.gradle.kts").read_text()
+          assert re.search(r"versionCode\s*=\s*683\b", p), "Expected versionCode 683"
+          assert 'versionName = "6.8.25"' in p, "Expected versionName 6.8.25"
+          print("PASS: DEV239 version 683 / 6.8.25")
+          PY
+
+      - name: Configure release signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "::error::Missing signing secrets. Configure BFP_KEYSTORE_BASE64, BFP_KEYSTORE_PASSWORD, BFP_KEY_ALIAS and BFP_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-key.jks"
+          echo "BFP_KEYSTORE_FILE=$RUNNER_TEMP/release-key.jks" >> "$GITHUB_ENV"
+          echo "BFP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "BFP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "BFP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run unit tests and build signed APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify APK version and signature
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt" dump badging "$APK" | grep -F "versionCode='683' versionName='6.8.25'"
+          jarsigner -verify -verbose -certs "$APK" >/dev/null
+          echo "PASS: DEV239 release APK exists, version matches, and signature verifies."
+
+      - name: Upload DEV239 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-DEV239-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
