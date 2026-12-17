@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV246-CURRENT-ITEM-Rate-Long-Press-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV246-Rate-Change-Focus-Quantity-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV246 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
