@@ -49,7 +49,7 @@ jobs:
           python3 tools_verify_dev244_voice_rate_format.py
           python3 tools_verify_dev245_current_item_rate_long_press.py
           python3 tools_verify_dev247_stationary_billing_screen.py
-          python3 tools_verify_dev251_items_panel.py
+          python3 tools_verify_dev250_items_panel.py
           python3 tools_verify_dev251_2x2_items_layout.py
 
       - name: Set Up JDK 17
