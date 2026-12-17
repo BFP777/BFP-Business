@@ -48,7 +48,8 @@ jobs:
           python3 tools_verify_dev243_bottom_scroll_space.py
           python3 tools_verify_dev244_voice_rate_format.py
           python3 tools_verify_dev245_current_item_rate_long_press.py
-          python3 tools_verify_dev248_stationary_billing_screen.py
+          python3 tools_verify_dev247_stationary_billing_screen.py
+          python3 tools_verify_dev248_quick_item_management_keyboard.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
