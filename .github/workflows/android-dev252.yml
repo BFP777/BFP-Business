@@ -31,8 +31,8 @@ jobs:
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*694' "$PROJECT_DIR/app/build.gradle.kts"
-          grep -Fq 'versionName = "6.8.36"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*695' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.37"' "$PROJECT_DIR/app/build.gradle.kts"
           grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
