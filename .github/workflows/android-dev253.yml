@@ -19,20 +19,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV253-ADD-SALE-NULL-VIEW-FIX-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV253-FIX1-ADD-SALE-NULL-VIEW-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV253 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
-          mkdir -p "$RUNNER_TEMP/bfp-dev252-source"
-          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-dev252-source"
-          PROJECT_DIR="$RUNNER_TEMP/bfp-dev252-source"
+          mkdir -p "$RUNNER_TEMP/bfp-dev253-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-dev253-source"
+          PROJECT_DIR="$RUNNER_TEMP/bfp-dev253-source"
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*696' "$PROJECT_DIR/app/build.gradle.kts"
-          grep -Fq 'versionName = "6.8.38"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*697' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.39"' "$PROJECT_DIR/app/build.gradle.kts"
           grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
