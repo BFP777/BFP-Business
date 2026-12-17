@@ -51,6 +51,7 @@ jobs:
           python3 tools_verify_dev247_stationary_billing_screen.py
           python3 tools_verify_dev250_items_panel.py
           python3 tools_verify_dev253_add_sale_null_view.py
+          python3 tools_verify_dev254_manual_input_and_controls.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
