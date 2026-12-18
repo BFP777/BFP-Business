@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV248-Keyboard-Focus-IME-FIX1-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV248-Keyboard-Focus-IME-FIX2-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV248 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
