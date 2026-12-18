@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV247-Stationary-Billing-Screen-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV247-Compact-Black-Item-Panel-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV247 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
@@ -48,7 +48,7 @@ jobs:
           python3 tools_verify_dev243_bottom_scroll_space.py
           python3 tools_verify_dev244_voice_rate_format.py
           python3 tools_verify_dev245_current_item_rate_long_press.py
-          python3 tools_verify_dev247_stationary_billing_screen.py
+          python3 tools_verify_dev247_quantity_focus_after_rate_change.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
