@@ -1,4 +1,4 @@
-name: Android DEV248 CURRENT ITEM Rate Long Press Build
+name: Android DEV248 Voice Crash + Uppercase Item Keyboard FIX5 Build
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV248 Signed Release APK
+    name: Build DEV248 FIX6 Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import DEV248 Source ZIP
+      - name: Import DEV248 FIX6 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV248-Keyboard-Focus-IME-FIX4-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV248-Voice-Crash-Caps-FIX6-Source.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV248 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV248 FIX6 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
@@ -31,12 +31,12 @@ jobs:
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*693' "$PROJECT_DIR/app/build.gradle.kts"
-          grep -Fq 'versionName = "6.8.35"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*695' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.37"' "$PROJECT_DIR/app/build.gradle.kts"
           grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify Existing Features and DEV248 CURRENT ITEM Long Press
+      - name: Verify Existing Features, Voice Button Guard and Uppercase Item Entry
         shell: bash
         run: |
           set -euo pipefail
@@ -52,6 +52,7 @@ jobs:
           python3 tools_verify_dev248_keyboard_focus_ime.py
           python3 tools_verify_dev248_compact_items_panel.py
           python3 tools_verify_dev248_fix4_layout_items.py
+          python3 tools_verify_dev248_fix6_voice_caps.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -115,13 +116,13 @@ jobs:
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
           mkdir -p "$RUNNER_TEMP/dev248-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev248-artifact/BFP-Business-Pro-DEV248-SIGNED-APK.apk"
-          sha256sum "$RUNNER_TEMP/dev248-artifact/BFP-Business-Pro-DEV248-SIGNED-APK.apk"
+          cp "$APK" "$RUNNER_TEMP/dev248-artifact/BFP-Business-Pro-DEV248-FIX6-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev248-artifact/BFP-Business-Pro-DEV248-FIX6-SIGNED-APK.apk"
 
-      - name: Upload DEV248 Signed APK
+      - name: Upload DEV248 FIX6 Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV248-SIGNED-APK
-          path: ${{ runner.temp }}/dev248-artifact/BFP-Business-Pro-DEV248-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV248-FIX6-SIGNED-APK
+          path: ${{ runner.temp }}/dev248-artifact/BFP-Business-Pro-DEV248-FIX6-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
