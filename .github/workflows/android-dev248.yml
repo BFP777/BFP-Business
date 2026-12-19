@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV248-Voice-Crash-Caps-FIX6-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV248-Voice-Crash-Caps-FIX6-FIX1-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV248 FIX6 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
@@ -122,7 +122,7 @@ jobs:
       - name: Upload DEV248 FIX6 Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV248-FIX6-SIGNED-APK
+          name: BFP-Business-Pro-DEV248-Voice-Crash-Caps-FIX6-FIX1-Source.zip
           path: ${{ runner.temp }}/dev248-artifact/BFP-Business-Pro-DEV248-FIX6-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
