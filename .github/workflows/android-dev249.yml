@@ -49,10 +49,10 @@ jobs:
           python3 tools_verify_dev244_voice_rate_format.py
           python3 tools_verify_dev245_current_item_rate_long_press.py
           python3 tools_verify_dev246_quantity_focus_after_rate_change.py
-          python3 tools_verify_dev249_keyboard_focus_ime.py
-          python3 tools_verify_dev249_compact_items_panel.py
-          python3 tools_verify_dev249_fix4_layout_items.py
-          python3 tools_verify_dev249_fix6_voice_caps.py
+          python3 tools_verify_dev248_keyboard_focus_ime.py
+          python3 tools_verify_dev248_compact_items_panel.py
+          python3 tools_verify_dev248_fix4_layout_items.py
+          python3 tools_verify_dev248_fix6_voice_caps.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
