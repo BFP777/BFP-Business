@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV248-Keyboard-Focus-IME-FIX2-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV248-Keyboard-Focus-IME-FIX3-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV248 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
@@ -50,6 +50,7 @@ jobs:
           python3 tools_verify_dev245_current_item_rate_long_press.py
           python3 tools_verify_dev246_quantity_focus_after_rate_change.py
           python3 tools_verify_dev248_keyboard_focus_ime.py
+          python3 tools_verify_dev248_compact_items_panel.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
