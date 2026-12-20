@@ -19,9 +19,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-Voice-Rollback-Back-Safety-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-Voice-Rollback-Back-Safety-FIX1-Source.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV249 FIX16-FIX2 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 Voice Rollback FIX1 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
