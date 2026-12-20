@@ -1,4 +1,4 @@
-name: Android DEV260 Voice Item Matching + Billing Back Safety Build
+name: Android DEV260 FIX1 Voice Item Matching + Billing Back Safety Build
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV260 Signed Release APK
+    name: Build DEV260 FIX1 Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import DEV260 Source ZIP
+      - name: Import DEV260 FIX1 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-Voice-Item-Matching-Bill-Back-Safety-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-FIX1-Voice-Item-Matching-Bill-Back-Safety-Source.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV260 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 FIX1 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
@@ -118,13 +118,13 @@ jobs:
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
           mkdir -p "$RUNNER_TEMP/dev260-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-SIGNED-APK.apk"
-          sha256sum "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-SIGNED-APK.apk"
+          cp "$APK" "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FIX1-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FIX1-SIGNED-APK.apk"
 
-      - name: Upload DEV260 Signed APK
+      - name: Upload DEV260 FIX1 Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV260-SIGNED-APK
-          path: ${{ runner.temp }}/dev260-artifact/BFP-Business-Pro-DEV260-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV260-FIX1-SIGNED-APK
+          path: ${{ runner.temp }}/dev260-artifact/BFP-Business-Pro-DEV260-FIX1-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
