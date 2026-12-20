@@ -1,4 +1,4 @@
-name: Android DEV249 Voice Crash + Uppercase Item Keyboard FIX15 Build
+name: Android DEV249 Voice Crash + Uppercase Item Keyboard FIX16 Build
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV249 FIX15 Signed Release APK
+    name: Build DEV249 FIX16 Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import DEV249 FIX15 Source ZIP
+      - name: Import DEV249 FIX16 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV249-Voice-Crash-Caps-FIX15-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV249-Voice-Crash-Caps-FIX16-Source.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV249 FIX15 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV249 FIX16 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
@@ -32,7 +32,7 @@ jobs:
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           grep -Eq 'versionCode[[:space:]]*=[[:space:]]*699' "$PROJECT_DIR/app/build.gradle.kts"
-          grep -Fq 'versionName = "6.8.41"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.42"' "$PROJECT_DIR/app/build.gradle.kts"
           grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
@@ -53,7 +53,7 @@ jobs:
           python3 tools_verify_dev248_compact_items_panel.py
           python3 tools_verify_dev248_fix4_layout_items.py
           python3 tools_verify_dev248_fix6_voice_caps.py
-          python3 tools_verify_dev249_fix15_voice_no_match.py
+          python3 tools_verify_dev249_fix16_voice_retry.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -117,13 +117,13 @@ jobs:
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
           mkdir -p "$RUNNER_TEMP/dev249-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev249-artifact/BFP-Business-Pro-DEV249-FIX15-SIGNED-APK.apk"
-          sha256sum "$RUNNER_TEMP/dev249-artifact/BFP-Business-Pro-DEV249-FIX15-SIGNED-APK.apk"
+          cp "$APK" "$RUNNER_TEMP/dev249-artifact/BFP-Business-Pro-DEV249-FIX16-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev249-artifact/BFP-Business-Pro-DEV249-FIX16-SIGNED-APK.apk"
 
-      - name: Upload DEV249 FIX15 Signed APK
+      - name: Upload DEV249 FIX16 Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV249-FIX15-SIGNED-APK
-          path: ${{ runner.temp }}/dev249-artifact/BFP-Business-Pro-DEV249-FIX15-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV249-FIX16-SIGNED-APK
+          path: ${{ runner.temp }}/dev249-artifact/BFP-Business-Pro-DEV249-FIX16-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
