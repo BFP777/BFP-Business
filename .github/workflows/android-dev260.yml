@@ -1,4 +1,4 @@
-name: Android DEV260 FAST GAP FIX6 Stable Voice Rollback + Billing Back Safety Build
+name: Android DEV260 FAST GAP FIX5 Stable Voice Rollback + Billing Back Safety Build
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV260 FAST GAP FIX6 Voice Rollback Signed Release APK
+    name: Build DEV260 FAST GAP FIX5 Voice Rollback Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
