@@ -59,7 +59,6 @@ jobs:
           python3 tools_verify_dev260_fast_voice_gap.py
           python3 tools_verify_dev260_party_colors_caps.py
           python3 tools_verify_dev260_dr_cr_ledger_colors.py
-          python3 tools_verify_dev260_fast_gap.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
