@@ -1,4 +1,4 @@
-name: Android DEV260 FAST GAP FIX9 Stable Voice Rollback + Billing Back Safety Build
+name: Android DEV260 FAST GAP FIX10 Stable Voice Rollback + Billing Back Safety Build
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV260 FAST GAP FIX9 Voice Rollback Signed Release APK
+    name: Build DEV260 FIX10 Party Transaction Select Actions Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -19,9 +19,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-FAST-GAP-UI-FIX9-LOCAL-FUNCTION-ORDER-COMPILE-FIX-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-FAST-GAP-UI-FIX10-PARTY-TRANSACTION-SELECT-ACTIONS-Source.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV260 FAST GAP UI FIX9 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 FAST GAP UI FIX10 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
@@ -126,13 +126,13 @@ jobs:
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
           mkdir -p "$RUNNER_TEMP/dev260-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX9-LOCAL-FUNCTION-ORDER-COMPILE-FIX-SIGNED-APK.apk"
-          sha256sum "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX9-LOCAL-FUNCTION-ORDER-COMPILE-FIX-SIGNED-APK.apk"
+          cp "$APK" "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX10-PARTY-TRANSACTION-SELECT-ACTIONS-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX10-PARTY-TRANSACTION-SELECT-ACTIONS-SIGNED-APK.apk"
 
-      - name: Upload DEV260 FAST GAP FIX9 Voice Rollback Signed APK
+      - name: Upload DEV260 FIX10 Party Transaction Select Actions Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV260-FAST-GAP-FIX9-LOCAL-FUNCTION-ORDER-COMPILE-FIX-SIGNED-APK
-          path: ${{ runner.temp }}/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX9-LOCAL-FUNCTION-ORDER-COMPILE-FIX-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV260-FAST-GAP-FIX10-PARTY-TRANSACTION-SELECT-ACTIONS-SIGNED-APK
+          path: ${{ runner.temp }}/dev260-artifact/BFP-Business-Pro-DEV260-FAST-GAP-FIX10-PARTY-TRANSACTION-SELECT-ACTIONS-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
