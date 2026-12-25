@@ -19,9 +19,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-Source-FIXED5.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-Source-FIXED6.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV260 FIX15 FIXED5 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 FIX15 FIXED6 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
