@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV260 FIX14 Signed APK Build
+name: BFP Business Pro DEV260 FIX15 MENU REDESIGN Signed APK Build
 
 on:
   workflow_dispatch:
@@ -8,36 +8,37 @@ permissions:
 
 jobs:
   build:
-    name: Verify FIX14 and Build Signed APK
+    name: Verify FIX15 menu redesign and Build Signed APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract FIX14 source ZIP
+      - name: Extract FIX15 source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-FIX14-RESTORE-MANIFEST-FIX-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found in repository root: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          mkdir -p "$RUNNER_TEMP/bfp-fix14-source"
-          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-fix14-source"
-          PROJECT_DIR="$RUNNER_TEMP/bfp-fix14-source"
+          mkdir -p "$RUNNER_TEMP/bfp-fix15-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-fix15-source"
+          PROJECT_DIR="$RUNNER_TEMP/bfp-fix15-source"
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/build.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify backup schema 14 and restore manifest fix
+      - name: Verify backup restore and redesigned menu
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
           python3 tools/verify_dev260_backup_schema14.py
           python3 tools/verify_dev261_restore_manifest.py
+          python3 tools/verify_dev114_side_menu.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -103,14 +104,14 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER" || { echo "::error::apksigner not found"; exit 1; }
           "$APKSIGNER" verify --verbose "$APK"
-          mkdir -p "$RUNNER_TEMP/bfp-fix14-artifact"
-          cp "$APK" "$RUNNER_TEMP/bfp-fix14-artifact/BFP-Business-Pro-DEV260-FIX14-SIGNED.apk"
-          sha256sum "$RUNNER_TEMP/bfp-fix14-artifact/BFP-Business-Pro-DEV260-FIX14-SIGNED.apk"
+          mkdir -p "$RUNNER_TEMP/bfp-fix15-artifact"
+          cp "$APK" "$RUNNER_TEMP/bfp-fix15-artifact/BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-SIGNED.apk"
+          sha256sum "$RUNNER_TEMP/bfp-fix15-artifact/BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-SIGNED.apk"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV260-FIX14-SIGNED-APK
-          path: ${{ runner.temp }}/bfp-fix14-artifact/BFP-Business-Pro-DEV260-FIX14-SIGNED.apk
+          name: BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-SIGNED-APK
+          path: ${{ runner.temp }}/bfp-fix15-artifact/BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-SIGNED.apk
           if-no-files-found: error
           retention-days: 30
