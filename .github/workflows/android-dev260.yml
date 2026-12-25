@@ -1,4 +1,4 @@
-name: Android DEV260 FIX15 MENU REDESIGN Stable Voice Rollback + Billing Back Safety Build
+name: Android DEV260 FIXED7 PREMIUM BOTTOM NAVIGATION Build
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV260 FIX15 MENU REDESIGN Voice Rollback Signed Release APK
+    name: Build DEV260 FIXED7 Premium Navigation Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import DEV260 Voice Rollback Source ZIP
+      - name: Import DEV260 FIXED7 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-Source-FIXED6.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV260-FIX15-MENU-REDESIGN-Source-FIXED7.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV260 FIX15 FIXED6 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 FIXED7 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
