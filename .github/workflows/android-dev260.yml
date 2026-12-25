@@ -1,3 +1,4 @@
+
 name: BFP Business Pro DEV260 FIX13 Backup Schema 14 Build
 
 on:
@@ -19,19 +20,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           ZIP_FILE="BFP-Business-Pro-DEV260-FIX13-BACKUP-SCHEMA-14-COMPATIBILITY-Source.zip"
+
           test -s "$ZIP_FILE" || {
             echo "::error::Source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
+
           unzip -t "$ZIP_FILE"
+
           mkdir -p "$RUNNER_TEMP/bfp-fix13-source"
           unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-fix13-source"
+
           PROJECT_DIR="$RUNNER_TEMP/bfp-fix13-source"
+
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/build.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Verify backup schema 14 compatibility
@@ -47,7 +55,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      -       - name: Set up Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: "latest"
@@ -55,11 +63,9 @@ jobs:
           packages: "platform-tools"
           log-accepted-android-sdk-licenses: false
 
-      - name: Accept all Android SDK licenses
-        shell: bash
-        run: |
-          set -e
-          yes | sdkmanager --licenses
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
           gradle-version: '8.9'
 
       - name: Configure stable release signing
@@ -71,14 +77,38 @@ jobs:
           KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$STORE_B64" || { echo "::error::Missing BFP_KEYSTORE_BASE64 secret"; exit 1; }
-          test -n "$STORE_PASSWORD" || { echo "::error::Missing BFP_KEYSTORE_PASSWORD secret"; exit 1; }
-          test -n "$KEY_ALIAS" || { echo "::error::Missing BFP_KEY_ALIAS secret"; exit 1; }
-          test -n "$KEY_PASSWORD" || { echo "::error::Missing BFP_KEY_PASSWORD secret"; exit 1; }
+
+          test -n "$STORE_B64" || {
+            echo "::error::Missing BFP_KEYSTORE_BASE64 secret"
+            exit 1
+          }
+
+          test -n "$STORE_PASSWORD" || {
+            echo "::error::Missing BFP_KEYSTORE_PASSWORD secret"
+            exit 1
+          }
+
+          test -n "$KEY_ALIAS" || {
+            echo "::error::Missing BFP_KEY_ALIAS secret"
+            exit 1
+          }
+
+          test -n "$KEY_PASSWORD" || {
+            echo "::error::Missing BFP_KEY_PASSWORD secret"
+            exit 1
+          }
+
           KEYSTORE_FILE="$RUNNER_TEMP/bfp-business-pro-release.jks"
+
           printf '%s' "$STORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+
           test -s "$KEYSTORE_FILE"
-          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+          keytool -list \
+            -keystore "$KEYSTORE_FILE" \
+            -storepass "$STORE_PASSWORD" \
+            -alias "$KEY_ALIAS" >/dev/null
+
           {
             echo "BFP_KEYSTORE_FILE=$KEYSTORE_FILE"
             echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD"
@@ -91,6 +121,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
+
           gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK signature
@@ -98,14 +129,25 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
+
           APK="app/build/outputs/apk/release/app-release.apk"
+
           test -s "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" \
+            -type f -name apksigner | sort -V | tail -n 1)"
+
           test -n "$APKSIGNER"
+
           "$APKSIGNER" verify --verbose "$APK"
+
           mkdir -p "$RUNNER_TEMP/bfp-fix13-artifact"
-          cp "$APK" "$RUNNER_TEMP/bfp-fix13-artifact/BFP-Business-Pro-DEV260-FIX13-SIGNED.apk"
-          sha256sum "$RUNNER_TEMP/bfp-fix13-artifact/BFP-Business-Pro-DEV260-FIX13-SIGNED.apk"
+
+          cp "$APK" \
+            "$RUNNER_TEMP/bfp-fix13-artifact/BFP-Business-Pro-DEV260-FIX13-SIGNED.apk"
+
+          sha256sum \
+            "$RUNNER_TEMP/bfp-fix13-artifact/BFP-Business-Pro-DEV260-FIX13-SIGNED.apk"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
