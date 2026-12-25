@@ -1,0 +1,115 @@
+name: BFP Signing Key Secure Backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  backup-signing-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required GitHub Secrets
+        shell: bash
+        env:
+          BFP_KEYSTORE_BASE64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          BFP_KEYSTORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          BFP_KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          BFP_KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+          BFP_BACKUP_PASSWORD: ${{ secrets.BFP_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in BFP_KEYSTORE_BASE64 BFP_KEYSTORE_PASSWORD BFP_KEY_ALIAS BFP_KEY_PASSWORD BFP_BACKUP_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required repository secret $name is missing or empty."
+              exit 1
+            fi
+          done
+          echo "All required secrets are present."
+
+      - name: Install ZIP encryption utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Rebuild and validate signing keystore
+        shell: bash
+        env:
+          BFP_KEYSTORE_BASE64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          BFP_KEYSTORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          BFP_KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          BFP_KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p signing-backup
+          printf '%s' "$BFP_KEYSTORE_BASE64" | base64 --decode > signing-backup/bfp-upload-signing.jks
+
+          if [[ ! -s signing-backup/bfp-upload-signing.jks ]]; then
+            echo "::error::Decoded keystore is empty."
+            exit 1
+          fi
+
+          keytool -list \
+            -keystore signing-backup/bfp-upload-signing.jks \
+            -storepass "$BFP_KEYSTORE_PASSWORD" \
+            -alias "$BFP_KEY_ALIAS" >/dev/null
+
+          # Also verify the private-key password without changing the keystore.
+          keytool -certreq \
+            -alias "$BFP_KEY_ALIAS" \
+            -keystore signing-backup/bfp-upload-signing.jks \
+            -storepass "$BFP_KEYSTORE_PASSWORD" \
+            -keypass "$BFP_KEY_PASSWORD" \
+            -file signing-backup/validation.csr >/dev/null
+          rm -f signing-backup/validation.csr
+
+          cat > signing-backup/SIGNING-DETAILS.txt <<EOF
+          BFP Business Pro signing backup
+          =================================
+          Keystore file: bfp-upload-signing.jks
+          Key alias: $BFP_KEY_ALIAS
+          Keystore password: $BFP_KEYSTORE_PASSWORD
+          Key password: $BFP_KEY_PASSWORD
+
+          Keep this archive password-protected. The ZIP password is the
+          GitHub Actions repository secret named BFP_BACKUP_PASSWORD.
+          Store that password separately in a secure password manager.
+          Do not upload this archive to a public repository or share it.
+          EOF
+
+          cat > signing-backup/RESTORE-INSTRUCTIONS.txt <<'EOF'
+          RESTORE INSTRUCTIONS
+          1. Extract this encrypted ZIP using the separate BFP_BACKUP_PASSWORD.
+          2. Keep bfp-upload-signing.jks in a private, backed-up location.
+          3. Restore the same GitHub Actions repository secrets:
+             BFP_KEYSTORE_BASE64, BFP_KEYSTORE_PASSWORD, BFP_KEY_ALIAS,
+             and BFP_KEY_PASSWORD.
+          4. To recreate BFP_KEYSTORE_BASE64 on Linux/macOS:
+             base64 -w 0 bfp-upload-signing.jks
+             (On macOS, use: base64 bfp-upload-signing.jks | tr -d '\\n')
+          5. Never create a replacement signing key for updating the existing app.
+          EOF
+
+      - name: Create AES-256 encrypted ZIP
+        shell: bash
+        env:
+          BFP_BACKUP_PASSWORD: ${{ secrets.BFP_BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          7z a -tzip -mem=AES256 \
+            -p"$BFP_BACKUP_PASSWORD" \
+            BFP-Business-Pro-Signing-Key-Backup.zip \
+            ./signing-backup/* >/dev/null
+          test -s BFP-Business-Pro-Signing-Key-Backup.zip
+          echo "Encrypted signing backup created."
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-Signing-Key-Backup
+          path: BFP-Business-Pro-Signing-Key-Backup.zip
+          if-no-files-found: error
+          retention-days: 90
