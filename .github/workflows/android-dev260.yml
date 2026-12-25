@@ -1,4 +1,4 @@
-name: Android DEV260 FIXED9 PREMIUM BOTTOM NAVIGATION Build
+name: Android DEV260 FIXED10 PREMIUM BOTTOM NAVIGATION Build
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV260 FIXED9 Premium Navigation Signed Release APK
+    name: Build DEV260 FIXED10 Premium Navigation Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import DEV260 FIXED9 Source ZIP
+      - name: Import DEV260 FIXED10 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="DEV260-FIXED9-SOURCE-AND-WORKFLOW.zip"
+          ZIP_FILE="DEV260-FIXED10-SOURCE-AND-WORKFLOW.zip"
           test -s "$ZIP_FILE" || {
-            echo "::error::DEV260 FIXED9 source ZIP not found in repository root: $ZIP_FILE"
+            echo "::error::DEV260 FIXED10 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
           }
           unzip -t "$ZIP_FILE"
