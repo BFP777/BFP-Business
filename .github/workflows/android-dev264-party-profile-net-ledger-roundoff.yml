@@ -1,0 +1,142 @@
+name: Android DEV264 PARTY PROFILE NET LEDGER ROUND OFF Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build DEV264 Party Profile Net Ledger Round Off Signed Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Import DEV264 Party Profile Net Ledger Round Off Source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="BFP-Business-Pro-DEV264-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-Source.zip"
+          test -s "$ZIP_FILE" || {
+            echo "::error::DEV263 source ZIP not found in repository root: $ZIP_FILE"
+            exit 1
+          }
+          unzip -t "$ZIP_FILE"
+          mkdir -p "$RUNNER_TEMP/bfp-dev264-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-dev264-source"
+          PROJECT_DIR="$RUNNER_TEMP/bfp-dev264-source"
+          test -s "$PROJECT_DIR/settings.gradle.kts"
+          test -s "$PROJECT_DIR/app/build.gradle.kts"
+          test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*710' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.52"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Verify Existing Features, Voice Button Guard and Uppercase Item Entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          python3 tools_verify_dev260_calculator_launcher.py
+          python3 tools_verify_dev261_home_calc_quick_link.py
+          python3 tools_verify_dev237_current_item_keyboard.py
+          python3 tools_verify_dev237_popup_above_voice_controls.py
+          python3 tools_verify_dev240_item_picker.py
+          python3 tools_verify_dev242_saved_item_side_list.py
+          python3 tools_verify_dev243_bottom_scroll_space.py
+          python3 tools_verify_dev244_voice_rate_format.py
+          python3 tools_verify_dev245_current_item_rate_long_press.py
+          python3 tools_verify_dev246_quantity_focus_after_rate_change.py
+          python3 tools_verify_dev248_keyboard_focus_ime.py
+          python3 tools_verify_dev248_compact_items_panel.py
+          python3 tools_verify_dev248_fix4_layout_items.py
+          python3 tools_verify_dev248_fix6_voice_caps.py
+          python3 tools_verify_dev249_fix16_voice_retry.py
+          python3 tools_verify_dev260_voice_rollback_back.py
+          python3 tools_verify_dev260_item_rate_then_quantity.py
+          python3 tools_verify_dev260_party_colors_caps.py
+          python3 tools_verify_dev260_dr_cr_ledger_colors.py
+          python3 tools_verify_dev260_fast_voice_gap.py
+          python3 tools_verify_dev260_quick_item_auto_quantity_compile_fix.py
+          python3 tools_verify_dev260_app_screen_always_on.py
+          python3 tools_verify_dev260_single_items_panel.py
+          python3 tools_verify_dev260_compact_invoice_items.py
+          python3 tools_verify_dev263_party_advance.py
+          python3 tools_verify_dev264_party_profile_roundoff.py
+
+      - name: Set Up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}"
+          test -d "$ANDROID_HOME/platform-tools"
+
+      - name: Set Up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Configure Stable Release Signing
+        shell: bash
+        env:
+          STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" || { echo "::error::Missing BFP_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing BFP_KEYSTORE_PASSWORD secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing BFP_KEY_ALIAS secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing BFP_KEY_PASSWORD secret"; exit 1; }
+          KEYSTORE_FILE="$RUNNER_TEMP/bfp-release-key.jks"
+          printf '%s' "$STORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "BFP_KEYSTORE_FILE=$KEYSTORE_FILE"
+            echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "BFP_KEY_ALIAS=$KEY_ALIAS"
+            echo "BFP_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Signed Release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify APK Signature and Offline Voice Libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
+          mkdir -p "$RUNNER_TEMP/dev264-artifact"
+          cp "$APK" "$RUNNER_TEMP/dev264-artifact/BFP-Business-Pro-DEV264-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev264-artifact/BFP-Business-Pro-DEV264-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk"
+
+      - name: Upload DEV264 PARTY PROFILE NET LEDGER ROUND OFF Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-DEV264-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK
+          path: ${{ runner.temp }}/dev264-artifact/BFP-Business-Pro-DEV264-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk
+          if-no-files-found: error
+          retention-days: 14
