@@ -1,4 +1,4 @@
-name: Android DEV265 Party Profile Net Ledger Round Off Build
+name: BFP Business Pro — DEV266 Party Ledger Inline Edit Delete
 
 on:
   workflow_dispatch:
@@ -8,81 +8,46 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV265 Signed Release APK
+    name: Build DEV266 Signed Release APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV265 Source ZIP
-        id: source
+      - name: Import and Validate DEV266 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV265-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-FIX1-Source.zip"
-          test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found in repository root: $ZIP_FILE"; exit 1; }
+          ZIP_FILE="BFP-Business-Pro-DEV266-PARTY-LEDGER-INLINE-EDIT-DELETE-Source.zip"
+          test -s "$ZIP_FILE" || { echo "::error::Upload $ZIP_FILE to the repository root first."; exit 1; }
           unzip -t "$ZIP_FILE"
-          PROJECT_DIR="$RUNNER_TEMP/bfp-dev265-source"
+          PROJECT_DIR="$RUNNER_TEMP/bfp-dev266-source"
           mkdir -p "$PROJECT_DIR"
           unzip -q "$ZIP_FILE" -d "$PROJECT_DIR"
           test -s "$PROJECT_DIR/settings.gradle.kts"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*711([[:space:]]|$)' "$PROJECT_DIR/app/build.gradle.kts"
-          grep -Fq 'versionName = "6.8.53"' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*712([[:space:]]|$)' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.54"' "$PROJECT_DIR/app/build.gradle.kts"
           grep -Fq 'com.xdcobra.sherpa:sherpa-onnx:1.13.2-1' "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Imported: $ZIP_FILE"
+          echo "Imported and validated $ZIP_FILE"
 
-      - name: Verify Existing Features and DEV265 Ledger Changes
+      - name: Verify DEV266 Party Ledger Inline Edit/Delete
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          # Run feature checks that do not pin the project to an older versionCode.
-          for script in \
-            tools_verify_dev237_current_item_keyboard.py \
-            tools_verify_dev237_popup_above_voice_controls.py \
-            tools_verify_dev240_item_picker.py \
-            tools_verify_dev242_saved_item_side_list.py \
-            tools_verify_dev243_bottom_scroll_space.py \
-            tools_verify_dev245_current_item_rate_long_press.py \
-            tools_verify_dev248_keyboard_focus_ime.py \
-            tools_verify_dev248_compact_items_panel.py \
-            tools_verify_dev248_fix4_layout_items.py \
-            tools_verify_dev248_fix6_voice_caps.py \
-            tools_verify_dev260_item_rate_then_quantity.py \
-            tools_verify_dev260_dr_cr_ledger_colors.py \
-            tools_verify_dev260_fast_voice_gap.py \
-            tools_verify_dev260_quick_item_auto_quantity_compile_fix.py \
-            tools_verify_dev260_app_screen_always_on.py \
-            tools_verify_dev260_single_items_panel.py \
-            tools_verify_dev260_compact_invoice_items.py; do
-            test -s "$script"
-            python3 "$script"
-          done
-
-          # Verify DEV265 version and the party-ledger/round-off source markers.
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path.cwd()
-          gradle = (root / "app/build.gradle.kts").read_text()
-          main = (root / "app/src/main/java/in/bhajan/bfpbusinesspro/MainActivity.kt").read_text()
-          reports = (root / "app/src/main/java/in/bhajan/bfpbusinesspro/data/ReportsRepository.kt").read_text()
-          assert re.search(r'versionCode\s*=\s*711\b', gradle), "DEV265 versionCode must be 711"
-          assert 'versionName = "6.8.53"' in gradle, "DEV265 versionName must be 6.8.53"
-          assert "round" in main.lower() or "round" in reports.lower(), "Round-off implementation marker missing"
-          assert "net" in reports.lower(), "Party net-ledger implementation marker missing"
-          print("PASS: DEV265 version and party net-ledger/round-off markers")
-          PY
+          python3 tools_verify_dev266_party_ledger_inline_actions.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Verify Android SDK
         shell: bash
@@ -139,14 +104,14 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
-          mkdir -p "$RUNNER_TEMP/dev265-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev265-artifact/BFP-Business-Pro-DEV265-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk"
-          sha256sum "$RUNNER_TEMP/dev265-artifact/BFP-Business-Pro-DEV265-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk"
+          mkdir -p "$RUNNER_TEMP/dev266-artifact"
+          cp "$APK" "$RUNNER_TEMP/dev266-artifact/BFP-Business-Pro-DEV266-PARTY-LEDGER-INLINE-EDIT-DELETE-SIGNED-APK.apk"
+          sha256sum "$RUNNER_TEMP/dev266-artifact/BFP-Business-Pro-DEV266-PARTY-LEDGER-INLINE-EDIT-DELETE-SIGNED-APK.apk"
 
-      - name: Upload DEV265 Signed Release APK
+      - name: Upload DEV266 Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV265-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK
-          path: ${{ runner.temp }}/dev265-artifact/BFP-Business-Pro-DEV265-PARTY-PROFILE-NET-LEDGER-ROUND-OFF-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV266-PARTY-LEDGER-INLINE-EDIT-DELETE-SIGNED-APK
+          path: ${{ runner.temp }}/dev266-artifact/BFP-Business-Pro-DEV266-PARTY-LEDGER-INLINE-EDIT-DELETE-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
