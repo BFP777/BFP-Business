@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV263-PARTY-ADVANCE-NET-LEDGER-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV263-PARTY-ADVANCE-NET-LEDGER-FIX1-Source.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV263 source ZIP not found in repository root: $ZIP_FILE"
             exit 1
