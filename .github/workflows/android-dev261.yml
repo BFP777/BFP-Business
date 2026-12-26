@@ -1,4 +1,4 @@
-name: Android DEV261 HOME CALC QUICK LINK Build
+name: Android DEV261 HOME CALC QUICK LINK FIX2 Build
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV261-HOME-CALC-QUICK-LINK-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV261-HOME-CALC-QUICK-LINK-Source-FIX2.zip"
           test -s "$ZIP_FILE" || {
             echo "::error::DEV261 HOME CALC source ZIP not found in repository root: $ZIP_FILE"
             exit 1
