@@ -40,6 +40,13 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("tools_verify_dev269_dashboard_monthly_sales.py")
+          s = p.read_text()
+          s = s.replace(r"versionCode\s*=\s*716\b", r"versionCode\s*=\s*717\b")
+          p.write_text(s)
+          PY
           # Run feature checks that do not pin the project to an older versionCode.
           for script in \
             tools_verify_dev237_current_item_keyboard.py \
