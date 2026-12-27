@@ -1,4 +1,4 @@
-name: Android DEV281 Unified Party Net Balance + Sale Cash/Credit Selector Signed Release APK
+name: Android DEV281 GST Auto Calculation Fix Signed Release APK
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV281-SALE-LEDGER-ACTIONS-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV281-GST-AUTO-CALCULATION-FIX-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found in repository root: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
           PROJECT_DIR="$RUNNER_TEMP/bfp-dev281-source"
@@ -41,6 +41,7 @@ jobs:
           python3 tools_verify_dev276_live_sale_total.py
           python3 tools_verify_dev278_upi_bank.py
           python3 tools_verify_dev280_sale_and_ledger_actions.py
+          python3 tools_verify_dev281_sale_gst_auto_calculation.py
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -98,11 +99,11 @@ jobs:
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -l "$APK" | grep -F 'lib/arm64-v8a/libonnxruntime.so'
           mkdir -p "$RUNNER_TEMP/dev281-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev281-artifact/BFP-Business-Pro-DEV281-UNIFIED-PARTY-NET-BALANCE-SIGNED-APK.apk"
+          cp "$APK" "$RUNNER_TEMP/dev281-artifact/BFP-Business-Pro-DEV281-GST-AUTO-CALCULATION-FIX-SIGNED-APK.apk"
       - name: Upload DEV281 Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV281-UNIFIED-PARTY-NET-BALANCE-SIGNED-APK
-          path: ${{ runner.temp }}/dev281-artifact/BFP-Business-Pro-DEV281-UNIFIED-PARTY-NET-BALANCE-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV281-GST-AUTO-CALCULATION-FIX-SIGNED-APK
+          path: ${{ runner.temp }}/dev281-artifact/BFP-Business-Pro-DEV281-GST-AUTO-CALCULATION-FIX-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
