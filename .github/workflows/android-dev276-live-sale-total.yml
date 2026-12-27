@@ -23,10 +23,11 @@ jobs:
           PROJECT_DIR="$RUNNER_TEMP/bfp-dev276-source"
           mkdir -p "$PROJECT_DIR"
           unzip -q "$ZIP_FILE" -d "$PROJECT_DIR"
-          test -s "$PROJECT_DIR/settings.gradle.kts"
-          test -s "$PROJECT_DIR/app/build.gradle.kts"
-          test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          SOURCE_ROOT="$PROJECT_DIR/dev275work"
+          test -s "$SOURCE_ROOT/settings.gradle.kts" || { echo "::error::settings.gradle.kts not found under dev275work/"; exit 1; }
+          test -s "$SOURCE_ROOT/app/build.gradle.kts" || { echo "::error::app/build.gradle.kts not found under dev275work/"; exit 1; }
+          test -s "$SOURCE_ROOT/app/src/main/AndroidManifest.xml" || { echo "::error::AndroidManifest.xml not found under dev275work/"; exit 1; }
+          echo "PROJECT_DIR=$SOURCE_ROOT" >> "$GITHUB_ENV"
       - name: Verify Existing Features, Dashboard and Live Sale Total
         shell: bash
         run: |
