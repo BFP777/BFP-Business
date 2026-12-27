@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV271-HOME-ORDER-EXPLICIT-FIX1-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV271-HOME-ORDER-EXPLICIT-FIX-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found in repository root: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
           PROJECT_DIR="$RUNNER_TEMP/bfp-dev271-source"
@@ -40,7 +40,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          # Run feature checks that do not pin the project to an older versionCode.
           for script in \
             tools_verify_dev237_current_item_keyboard.py \
             tools_verify_dev237_popup_above_voice_controls.py \
@@ -66,7 +65,6 @@ jobs:
           python3 tools_verify_dev269_dashboard_monthly_sales.py
           python3 tools_verify_dev271_home_summary_cards.py
 
-          # Verify DEV271 version, home layout, and the party-ledger/round-off source markers.
           python3 - <<'PY'
           from pathlib import Path
           import re
