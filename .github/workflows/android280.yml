@@ -40,7 +40,7 @@ jobs:
           python3 tools_verify_dev275_invoice_pdf_hidden_sale.py
           python3 tools_verify_dev276_live_sale_total.py
           python3 tools_verify_dev278_upi_bank.py
-          python3 tools_verify_dev280_unified_party_net_balance.py
+          python3 tools_verify_dev280_sale_and_ledger_actions.py
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
         with:
