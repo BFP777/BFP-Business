@@ -51,12 +51,16 @@ jobs:
           # Update the DEV271 home verifier to match this rollback build.
           p = Path("tools_verify_dev271_home_summary_cards.py")
           s = p.read_text()
-          s = s.replace(r"versionCode\\s*=\\s*717\\b", r"versionCode\\s*=\\s*719\\b")
+          s = s.replace(r"versionCode\s*=\s*717\b", r"versionCode\s*=\s*719\b")
           s = s.replace('versionName = "6.8.59"', 'versionName = "6.8.61"')
           p.write_text(s)
           PY
           grep -Fq 'versionCode' tools_verify_dev269_dashboard_monthly_sales.py
           grep -Fq 'versionCode' tools_verify_dev271_home_summary_cards.py
+          if grep -Eq 'versionCode\\s\*=\\s\*717' tools_verify_dev271_home_summary_cards.py; then
+            echo "::error::DEV271 home verifier still pins versionCode 717"
+            exit 1
+          fi
 
       - name: Verify Existing Features, Unified Home and Party Ledger
         shell: bash
