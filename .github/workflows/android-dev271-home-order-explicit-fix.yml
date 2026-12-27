@@ -35,7 +35,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Imported DEV271 source: $ZIP_FILE"
 
-      - name: Verify Existing Features, Unified Home and Party Ledger
+      - name: Align Legacy DEV269 Verification with DEV271 Version
         shell: bash
         run: |
           set -euo pipefail
@@ -45,9 +45,16 @@ jobs:
           p = Path("tools_verify_dev269_dashboard_monthly_sales.py")
           s = p.read_text()
           s = s.replace(r"versionCode\s*=\s*716\b", r"versionCode\s*=\s*717\b")
+          s = s.replace('versionName = "6.8.58"', 'versionName = "6.8.59"')
           p.write_text(s)
           PY
-          # Run feature checks that do not pin the project to an older versionCode.
+          grep -Fq 'versionCode' tools_verify_dev269_dashboard_monthly_sales.py
+
+      - name: Verify Existing Features, Unified Home and Party Ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
           for script in \
             tools_verify_dev237_current_item_keyboard.py \
             tools_verify_dev237_popup_above_voice_controls.py \
@@ -69,11 +76,9 @@ jobs:
             python3 "$script"
           done
 
-          
           python3 tools_verify_dev269_dashboard_monthly_sales.py
           python3 tools_verify_dev271_home_summary_cards.py
 
-          # Verify DEV271 version, home layout, and the party-ledger/round-off source markers.
           python3 - <<'PY'
           from pathlib import Path
           import re
