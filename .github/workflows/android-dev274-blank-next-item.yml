@@ -34,7 +34,8 @@ jobs:
           cd "$PROJECT_DIR"
           python3 tools_verify_dev268_single_billing_panel.py
           python3 tools_verify_dev269_dashboard_monthly_sales.py
-          python3 tools_verify_dev274_dashboard_kpi_position.py
+          python3 tools_verify_dev273_dashboard_kpi_position.py
+          python3 tools_verify_dev274_blank_next_item.py
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
         with:
