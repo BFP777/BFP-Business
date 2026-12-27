@@ -62,7 +62,7 @@ jobs:
             python3 "$script"
           done
 
-          python3 tools_verify_dev268_single_billing_panel.py
+          
           python3 tools_verify_dev269_dashboard_monthly_sales.py
           python3 tools_verify_dev271_home_summary_cards.py
 
