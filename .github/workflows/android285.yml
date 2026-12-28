@@ -38,6 +38,7 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_DIR"
           python3 tools_verify_dev285_no_voice_opening_tabs.py
+          python3 tools_verify_dev285_party_sale_card_open_bill.py
           python3 tools_verify_dev269_dashboard_monthly_sales.py
           python3 tools_verify_dev273_dashboard_kpi_position.py
 
