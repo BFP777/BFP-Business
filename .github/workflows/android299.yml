@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          python3 "$PROJECT_DIR/tools_verify_dev299_sale_quick_item_popup.py"
+          python3 "$PROJECT_DIR/tools_verify_dev297_sale_quick_item_popup.py"
           python3 "$PROJECT_DIR/tools_verify_dev299_popup_top.py"
           python3 "$PROJECT_DIR/tools_verify_dev295_stock_daybook_accounting.py"
           python3 "$PROJECT_DIR/tools_verify_dev295_party_history_edit_delete.py"
