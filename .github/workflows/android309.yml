@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV300 Cash Strip Item Selection Message
+name: BFP Business Pro DEV309 Android Backup Hardening
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV300 Signed Release APK
+    name: Build DEV309 Signed Release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV300 Source ZIP
+      - name: Import and Validate DEV309 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV300-CASH-STRIP-ITEM-SELECTION-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV309-ANDROID-BACKUP-HARDENING-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev300-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev309-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
@@ -30,8 +30,8 @@ jobs:
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify DEV300 Sale Selection Strip
-        run: python3 "$PROJECT_DIR/tools_verify_dev300_sale_selection_strip.py"
+      - name: Verify DEV309 Android Backup Hardening
+        run: python3 "$PROJECT_DIR/tools_verify_dev309_security_hardening.py"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -92,13 +92,13 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          mkdir -p "$RUNNER_TEMP/dev300-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev300-artifact/BFP-Business-Pro-DEV300-CASH-STRIP-ITEM-SELECTION-SIGNED-APK.apk"
+          mkdir -p "$RUNNER_TEMP/dev309-artifact"
+          cp "$APK" "$RUNNER_TEMP/dev309-artifact/BFP-Business-Pro-DEV309-ANDROID-BACKUP-HARDENING-SIGNED-APK.apk"
 
-      - name: Upload DEV300 Signed Release APK
+      - name: Upload DEV309 Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV300-CASH-STRIP-ITEM-SELECTION-SIGNED-APK
-          path: ${{ runner.temp }}/dev300-artifact/BFP-Business-Pro-DEV300-CASH-STRIP-ITEM-SELECTION-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV309-ANDROID-BACKUP-HARDENING-SIGNED-APK
+          path: ${{ runner.temp }}/dev309-artifact/BFP-Business-Pro-DEV309-ANDROID-BACKUP-HARDENING-SIGNED-APK.apk
           if-no-files-found: error
           retention-days: 14
