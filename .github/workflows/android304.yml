@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV304-RIGHT-SIDE-STOCK-ITEM-POPUP-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV304-RIGHT-SIDE-STOCK-ITEM-POPUP-Source-UPDATED.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
           EXTRACT_DIR="$RUNNER_TEMP/bfp-dev304-source"
