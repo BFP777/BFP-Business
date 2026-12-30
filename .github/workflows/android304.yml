@@ -28,6 +28,9 @@ jobs:
           test -n "$SETTINGS_FILE" || { echo "::error::settings.gradle.kts not found"; exit 1; }
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*750' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -Fq 'versionName = "6.8.92"' "$PROJECT_DIR/app/build.gradle.kts"
+          test -s "$PROJECT_DIR/tools_verify_dev304_right_side_stock_item_popup.py"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Verify DEV304 Stock Selling Price Quick Selection
