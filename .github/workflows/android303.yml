@@ -1,4 +1,4 @@
- name: BFP Business Pro DEV303 Stock Selling Price Quick Selection
+name: BFP Business Pro DEV303 Stock Selling Price Quick Selection
 
 on:
   workflow_dispatch:
