@@ -1,0 +1,73 @@
+name: BFP Business Pro DEV316 Common Parties Window
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build Signed DEV316 APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and verify DEV316 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="BFP-Business-Pro-DEV316-COMMON-PARTIES-WINDOW-Source.zip"
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          mkdir -p "$RUNNER_TEMP/bfp-dev316"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/bfp-dev316"
+          PROJECT_DIR="$(find "$RUNNER_TEMP/bfp-dev316" -type f -name settings.gradle.kts -print -quit | xargs dirname)"
+          test -s "$PROJECT_DIR/app/build.gradle.kts"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+      - name: Verify Common Parties and preserved Supplier Ledger
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          python3 tools_verify_dev316_common_parties.py
+          python3 tools_verify_dev315_supplier_ledger.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure stable release signing
+        env:
+          STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" && test -n "$STORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          KEYSTORE_FILE="$RUNNER_TEMP/bfp-release-key.jks"
+          printf '%s' "$STORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "BFP_KEYSTORE_FILE=$KEYSTORE_FILE"
+            echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "BFP_KEY_ALIAS=$KEY_ALIAS"
+            echo "BFP_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build release APKs
+        run: cd "$PROJECT_DIR" && gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify and upload APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="$PROJECT_DIR/app/build/outputs/apk/release"
+          find "$APK_DIR" -type f -name '*.apk' -print
+          test -n "$(find "$APK_DIR" -type f -name '*.apk' -print -quit)"
+          mkdir -p "$RUNNER_TEMP/dev316-artifact"
+          cp "$APK_DIR"/*.apk "$RUNNER_TEMP/dev316-artifact/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-DEV316-APKs
+          path: ${{ runner.temp }}/dev316-artifact/*.apk
+          if-no-files-found: error
+          retention-days: 14
