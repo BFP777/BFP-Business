@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV290 Encrypted Backup Security
+name: BFP Business Pro DEV320 Supplier Attachment Button UI Fix
 
 on:
   workflow_dispatch:
@@ -8,36 +8,33 @@ permissions:
 
 jobs:
   build:
-    name: Build DEV290 Signed Release APK
+    name: Build Signed ARM APK Variants
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV290 Source ZIP
+      - name: Import and Validate DEV320 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV290-ENCRYPTED-BACKUP-SECURITY-FIX1-Source.zip"
-          test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found in repository root: $ZIP_FILE"; exit 1; }
+          ZIP_FILE="BFP-Business-Pro-DEV320-SUPPLIER-ATTACHMENT-TEXT-CLIP-FIX-Source.zip"
+          test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev290-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev320-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
-          test -n "$SETTINGS_FILE" || { echo "::error::settings.gradle.kts not found in source ZIP"; exit 1; }
+          test -n "$SETTINGS_FILE" || { echo "::error::settings.gradle.kts not found"; exit 1; }
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           test -s "$PROJECT_DIR/app/build.gradle.kts"
-          test -s "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify DEV290 Encrypted Backup Integration
+      - name: Verify DEV320 Supplier Attachment Button UI Fix
         shell: bash
         run: |
           set -euo pipefail
-          cd "$PROJECT_DIR"
-          python3 tools_verify_dev290_backup_encryption.py
-          grep -Fq "setText(String(saved))" app/src/main/java/in/bhajan/bfpbusinesspro/MainActivity.kt
+          python3 "$PROJECT_DIR/tools/tools_verify_dev320_purchase_attachment_button_layout.py"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -45,25 +42,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set Up Android SDK (Manual, Stable)
+      - name: Set Up Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          test -d "$ANDROID_HOME" || { echo "::error::Android SDK directory not found: $ANDROID_HOME"; exit 1; }
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' -print 2>/dev/null | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER" || { echo "::error::No sdkmanager found under $ANDROID_HOME/cmdline-tools"; exit 1; }
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "Using sdkmanager: $SDKMANAGER"
-          set +o pipefail
-          yes | bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-          set -o pipefail
-          bash "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          test -d "$ANDROID_HOME/platforms/android-35"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -f "$SDKMANAGER" || { echo "::error::sdkmanager not found at $SDKMANAGER"; exit 1; }
+          yes | bash "$SDKMANAGER" --licenses >/dev/null || true
+          bash "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set Up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -85,7 +71,6 @@ jobs:
           test -n "$KEY_PASSWORD" || { echo "::error::Missing BFP_KEY_PASSWORD secret"; exit 1; }
           KEYSTORE_FILE="$RUNNER_TEMP/bfp-release-key.jks"
           printf '%s' "$STORE_B64" | base64 --decode > "$KEYSTORE_FILE"
-          test -s "$KEYSTORE_FILE"
           keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           {
             echo "BFP_KEYSTORE_FILE=$KEYSTORE_FILE"
@@ -94,29 +79,38 @@ jobs:
             echo "BFP_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Build Signed Release APK
+      - name: Build Signed ARM Release APKs
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
           gradle :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Verify APK Signature
+      - name: Verify Both APKs and Report Sizes
         shell: bash
         run: |
           set -euo pipefail
-          APK="$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
+          APK_DIR="$PROJECT_DIR/app/build/outputs/apk/release"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose "$APK"
-          mkdir -p "$RUNNER_TEMP/dev290-artifact"
-          cp "$APK" "$RUNNER_TEMP/dev290-artifact/BFP-Business-Pro-DEV290-ENCRYPTED-BACKUP-SECURITY-SIGNED-APK.apk"
+          ARM64_APK="$(find "$APK_DIR" -type f -name '*arm64-v8a*release*.apk' -print -quit)"
+          ARM32_APK="$(find "$APK_DIR" -type f -name '*armeabi-v7a*release*.apk' -print -quit)"
+          test -n "$ARM64_APK" || { echo "::error::arm64-v8a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
+          test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
+          "$APKSIGNER" verify --verbose "$ARM64_APK"
+          "$APKSIGNER" verify --verbose "$ARM32_APK"
+          mkdir -p "$RUNNER_TEMP/dev318-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-armeabi-v7a.apk"
+          {
+            echo "DEV318 APK size report"
+            du -h "$RUNNER_TEMP/dev318-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev318-artifact/DEV318-APK-SIZE-REPORT.txt"
 
-      - name: Upload DEV290 Signed Release APK
+      - name: Upload DEV318 ARM APKs
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV290-ENCRYPTED-BACKUP-SECURITY-SIGNED-APK
-          path: ${{ runner.temp }}/dev290-artifact/BFP-Business-Pro-DEV290-ENCRYPTED-BACKUP-SECURITY-SIGNED-APK.apk
+          name: BFP-Business-Pro-DEV318-ARM-APKs
+          path: ${{ runner.temp }}/dev318-artifact/*
           if-no-files-found: error
           retention-days: 14
