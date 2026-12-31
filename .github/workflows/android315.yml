@@ -31,7 +31,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Verify DEV315 Supplier Ledger Actions and Newest-First Ordering
-        run: python3 "$PROJECT_DIR/tools_verify_dev315_ledger_live_refresh.py"
+        run: python3 "$PROJECT_DIR/tools_verify_dev315_supplier_ledger.py"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
