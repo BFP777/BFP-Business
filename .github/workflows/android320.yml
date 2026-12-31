@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_DIR/tools/tools_verify_dev320_purchase_attachment_button_layout.py"
+          python3 "$PROJECT_DIR/tools/tools_verify_dev320_purchase_attachment_button_clip_fix.py"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -99,18 +99,18 @@ jobs:
           test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
           "$APKSIGNER" verify --verbose "$ARM64_APK"
           "$APKSIGNER" verify --verbose "$ARM32_APK"
-          mkdir -p "$RUNNER_TEMP/dev318-artifact"
-          cp "$ARM64_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-arm64-v8a.apk"
-          cp "$ARM32_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-armeabi-v7a.apk"
+          mkdir -p "$RUNNER_TEMP/dev320-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev320-artifact/BFP-Business-Pro-DEV320-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev320-artifact/BFP-Business-Pro-DEV320-armeabi-v7a.apk"
           {
-            echo "DEV318 APK size report"
-            du -h "$RUNNER_TEMP/dev318-artifact/"*.apk
-          } | tee "$RUNNER_TEMP/dev318-artifact/DEV318-APK-SIZE-REPORT.txt"
+            echo "DEV320 APK size report"
+            du -h "$RUNNER_TEMP/dev320-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev320-artifact/DEV320-APK-SIZE-REPORT.txt"
 
-      - name: Upload DEV318 ARM APKs
+      - name: Upload DEV320 ARM APKs
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV318-ARM-APKs
-          path: ${{ runner.temp }}/dev318-artifact/*
+          name: BFP-Business-Pro-DEV320-ARM-APKs
+          path: ${{ runner.temp }}/dev320-artifact/*
           if-no-files-found: error
           retention-days: 14
