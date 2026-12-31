@@ -1,0 +1,113 @@
+name: BFP Business Pro DEV314 Closing Balance Top and Instant Ledger Refresh
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Signed ARM APK Variants
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Import and Validate DEV314 Source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="BFP-Business-Pro-DEV314-CLOSING-BALANCE-TOP-INSTANT-REFRESH-Source.zip"
+          test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
+          unzip -t "$ZIP_FILE"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev314-source"
+          mkdir -p "$EXTRACT_DIR"
+          unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
+          SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
+          test -n "$SETTINGS_FILE" || { echo "::error::settings.gradle.kts not found"; exit 1; }
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          test -s "$PROJECT_DIR/app/build.gradle.kts"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Verify DEV314 Ledger Live Refresh Configuration
+        run: python3 "$PROJECT_DIR/tools_verify_dev314_ledger_live_refresh.py"
+
+      - name: Set Up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set Up Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -f "$SDKMANAGER" || { echo "::error::sdkmanager not found at $SDKMANAGER"; exit 1; }
+          yes | bash "$SDKMANAGER" --licenses >/dev/null || true
+          bash "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set Up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Configure Stable Release Signing
+        shell: bash
+        env:
+          STORE_B64: ${{ secrets.BFP_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BFP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BFP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BFP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" || { echo "::error::Missing BFP_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "::error::Missing BFP_KEYSTORE_PASSWORD secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing BFP_KEY_ALIAS secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing BFP_KEY_PASSWORD secret"; exit 1; }
+          KEYSTORE_FILE="$RUNNER_TEMP/bfp-release-key.jks"
+          printf '%s' "$STORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "BFP_KEYSTORE_FILE=$KEYSTORE_FILE"
+            echo "BFP_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "BFP_KEY_ALIAS=$KEY_ALIAS"
+            echo "BFP_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Signed ARM Release APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify Both APKs and Report Sizes
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="$PROJECT_DIR/app/build/outputs/apk/release"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          ARM64_APK="$(find "$APK_DIR" -type f -name '*arm64-v8a*release*.apk' -print -quit)"
+          ARM32_APK="$(find "$APK_DIR" -type f -name '*armeabi-v7a*release*.apk' -print -quit)"
+          test -n "$ARM64_APK" || { echo "::error::arm64-v8a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
+          test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
+          "$APKSIGNER" verify --verbose "$ARM64_APK"
+          "$APKSIGNER" verify --verbose "$ARM32_APK"
+          mkdir -p "$RUNNER_TEMP/dev314-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev314-artifact/BFP-Business-Pro-DEV314-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev314-artifact/BFP-Business-Pro-DEV314-armeabi-v7a.apk"
+          {
+            echo "DEV314 APK size report"
+            du -h "$RUNNER_TEMP/dev314-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev314-artifact/DEV314-APK-SIZE-REPORT.txt"
+
+      - name: Upload DEV314 ARM APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: BFP-Business-Pro-DEV314-ARM-APKs
+          path: ${{ runner.temp }}/dev314-artifact/*
+          if-no-files-found: error
+          retention-days: 14
