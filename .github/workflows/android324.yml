@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV322 PDF CLICK & PAY
+name: BFP Business Pro DEV324 PDF SCAN & PAY ONLY
 
 on:
   workflow_dispatch:
@@ -14,14 +14,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV322 Source ZIP
+      - name: Import and Validate DEV324 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV322-PDF-CLICK-PAY-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV324-UPI-APP-SELECTION-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev322-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev323-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
@@ -30,12 +30,12 @@ jobs:
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify DEV322 PDF CLICK & PAY Configuration
+      - name: Verify DEV324 PDF SCAN & PAY ONLY Configuration
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          python3 tools_verify_dev322_click_pay.py
+          python3 tools_verify_dev324_pdf_scan_pay_only.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -100,18 +100,18 @@ jobs:
           test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -maxdepth 2 -type f; exit 1; }
           "$APKSIGNER" verify --verbose "$ARM64_APK"
           "$APKSIGNER" verify --verbose "$ARM32_APK"
-          mkdir -p "$RUNNER_TEMP/dev322-artifact"
-          cp "$ARM64_APK" "$RUNNER_TEMP/dev322-artifact/BFP-Business-Pro-DEV322-arm64-v8a.apk"
-          cp "$ARM32_APK" "$RUNNER_TEMP/dev322-artifact/BFP-Business-Pro-DEV322-armeabi-v7a.apk"
+          mkdir -p "$RUNNER_TEMP/dev323-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev323-artifact/BFP-Business-Pro-DEV324-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev323-artifact/BFP-Business-Pro-DEV324-armeabi-v7a.apk"
           {
-            echo "DEV322 PDF CLICK & PAY APK size report"
-            du -h "$RUNNER_TEMP/dev322-artifact/"*.apk
-          } | tee "$RUNNER_TEMP/dev322-artifact/DEV322-APK-SIZE-REPORT.txt"
+            echo "DEV324 PDF SCAN & PAY ONLY APK size report"
+            du -h "$RUNNER_TEMP/dev323-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev323-artifact/DEV324-APK-SIZE-REPORT.txt"
 
-      - name: Upload DEV322 ARM APKs and Size Report
+      - name: Upload DEV324 ARM APKs and Size Report
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV322-PDF-CLICK-PAY-ARM-APKs
-          path: ${{ runner.temp }}/dev322-artifact/*
+          name: BFP-Business-Pro-DEV324-PDF-CLICK-PAY-ARM-APKs
+          path: ${{ runner.temp }}/dev323-artifact/*
           if-no-files-found: error
           retention-days: 14
