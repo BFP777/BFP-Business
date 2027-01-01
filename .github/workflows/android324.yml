@@ -18,10 +18,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV324-UPI-APP-SELECTION-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV324-SCAN-PAY-ONLY-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev323-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev324-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
@@ -100,18 +100,18 @@ jobs:
           test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -maxdepth 2 -type f; exit 1; }
           "$APKSIGNER" verify --verbose "$ARM64_APK"
           "$APKSIGNER" verify --verbose "$ARM32_APK"
-          mkdir -p "$RUNNER_TEMP/dev323-artifact"
-          cp "$ARM64_APK" "$RUNNER_TEMP/dev323-artifact/BFP-Business-Pro-DEV324-arm64-v8a.apk"
-          cp "$ARM32_APK" "$RUNNER_TEMP/dev323-artifact/BFP-Business-Pro-DEV324-armeabi-v7a.apk"
+          mkdir -p "$RUNNER_TEMP/dev324-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev324-artifact/BFP-Business-Pro-DEV324-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev324-artifact/BFP-Business-Pro-DEV324-armeabi-v7a.apk"
           {
             echo "DEV324 PDF SCAN & PAY ONLY APK size report"
-            du -h "$RUNNER_TEMP/dev323-artifact/"*.apk
-          } | tee "$RUNNER_TEMP/dev323-artifact/DEV324-APK-SIZE-REPORT.txt"
+            du -h "$RUNNER_TEMP/dev324-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev324-artifact/DEV324-APK-SIZE-REPORT.txt"
 
       - name: Upload DEV324 ARM APKs and Size Report
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV324-PDF-CLICK-PAY-ARM-APKs
-          path: ${{ runner.temp }}/dev323-artifact/*
+          name: BFP-Business-Pro-DEV324-SCAN-PAY-ONLY-ARM-APKs
+          path: ${{ runner.temp }}/dev324-artifact/*
           if-no-files-found: error
           retention-days: 14
