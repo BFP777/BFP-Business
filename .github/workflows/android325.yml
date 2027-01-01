@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV318 Supplier Bill Attachment Integrity
+name: BFP Business Pro DEV325 BANK LEDGER
 
 on:
   workflow_dispatch:
@@ -8,20 +8,20 @@ permissions:
 
 jobs:
   build:
-    name: Build Signed ARM APK Variants
+    name: Build and Measure Optimized ARM APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV318 Source ZIP
+      - name: Import and Validate DEV325 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV318-SUPPLIER-BILL-ATTACHMENT-INTEGRITY-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV325-BANK-LEDGER-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev318-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev325-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
@@ -30,11 +30,12 @@ jobs:
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify DEV318 Supplier Bill Attachment Integrity
+      - name: Verify DEV325 BANK LEDGER Configuration
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_DIR/tools/tools_verify_dev318_supplier_attachment_integrity.py"
+          cd "$PROJECT_DIR"
+          python3 tools_verify_dev325_bank_ledger.py
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -79,14 +80,14 @@ jobs:
             echo "BFP_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Build Signed ARM Release APKs
+      - name: Build Signed Optimized ARM Release APKs
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
           gradle :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Verify Both APKs and Report Sizes
+      - name: Verify APK Signatures and Report Sizes
         shell: bash
         run: |
           set -euo pipefail
@@ -95,22 +96,22 @@ jobs:
           test -n "$APKSIGNER"
           ARM64_APK="$(find "$APK_DIR" -type f -name '*arm64-v8a*release*.apk' -print -quit)"
           ARM32_APK="$(find "$APK_DIR" -type f -name '*armeabi-v7a*release*.apk' -print -quit)"
-          test -n "$ARM64_APK" || { echo "::error::arm64-v8a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
-          test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
+          test -n "$ARM64_APK" || { echo "::error::arm64-v8a APK missing"; find "$APK_DIR" -maxdepth 2 -type f; exit 1; }
+          test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -maxdepth 2 -type f; exit 1; }
           "$APKSIGNER" verify --verbose "$ARM64_APK"
           "$APKSIGNER" verify --verbose "$ARM32_APK"
-          mkdir -p "$RUNNER_TEMP/dev318-artifact"
-          cp "$ARM64_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-arm64-v8a.apk"
-          cp "$ARM32_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-armeabi-v7a.apk"
+          mkdir -p "$RUNNER_TEMP/dev325-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev325-artifact/BFP-Business-Pro-DEV325-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev325-artifact/BFP-Business-Pro-DEV325-armeabi-v7a.apk"
           {
-            echo "DEV318 APK size report"
-            du -h "$RUNNER_TEMP/dev318-artifact/"*.apk
-          } | tee "$RUNNER_TEMP/dev318-artifact/DEV318-APK-SIZE-REPORT.txt"
+            echo "DEV325 BANK LEDGER APK size report"
+            du -h "$RUNNER_TEMP/dev325-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev325-artifact/DEV325-APK-SIZE-REPORT.txt"
 
-      - name: Upload DEV318 ARM APKs
+      - name: Upload DEV325 ARM APKs and Size Report
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV318-ARM-APKs
-          path: ${{ runner.temp }}/dev318-artifact/*
+          name: BFP-Business-Pro-DEV325-SCAN-PAY-ONLY-ARM-APKs
+          path: ${{ runner.temp }}/dev325-artifact/*
           if-no-files-found: error
           retention-days: 14
