@@ -35,6 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 "$PROJECT_DIR/tools_verify_dev329_bank_screen_layout.py"
+          grep -Fq 'list.addView(row)' "$PROJECT_DIR/app/src/main/java/in/bhajan/bfpbusinesspro/MainActivity.kt"
+          grep -Fq 'search.addTextChangedListener' "$PROJECT_DIR/app/src/main/java/in/bhajan/bfpbusinesspro/MainActivity.kt"
+          echo "DEV329 FIX2: renderBanks closure and bank list source checks passed"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
