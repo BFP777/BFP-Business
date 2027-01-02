@@ -34,7 +34,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_DIR/tools/tools_verify_dev326_supplier_attachment_integrity.py"
+          VERIFY_SCRIPT="$PROJECT_DIR/tools_verify_dev326_bank_transfer_delete_safety.py"
+          test -s "$VERIFY_SCRIPT" || { echo "::error::DEV326 verification script not found: $VERIFY_SCRIPT"; find "$PROJECT_DIR" -maxdepth 2 -type f -name "*verify*dev326*" -print; exit 1; }
+          python3 "$VERIFY_SCRIPT"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
