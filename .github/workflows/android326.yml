@@ -1,4 +1,4 @@
-name: BFP Business Pro DEV319 Supplier Attachment Button UI Fix
+name: BFP Business Pro DEV326 Bank Transfer Destination Delete Safety
 
 on:
   workflow_dispatch:
@@ -14,14 +14,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Import and Validate DEV319 Source ZIP
+      - name: Import and Validate DEV326 Source ZIP
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV319-SUPPLIER-ATTACHMENT-BUTTON-UI-FIX-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV326-BANK-TRANSFER-DESTINATION-DELETE-SAFETY-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
-          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev319-source"
+          EXTRACT_DIR="$RUNNER_TEMP/bfp-dev326-source"
           mkdir -p "$EXTRACT_DIR"
           unzip -q "$ZIP_FILE" -d "$EXTRACT_DIR"
           SETTINGS_FILE="$(find "$EXTRACT_DIR" -type f -name settings.gradle.kts -print -quit)"
@@ -30,11 +30,11 @@ jobs:
           test -s "$PROJECT_DIR/app/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Verify DEV319 Supplier Attachment Button UI Fix
+      - name: Verify DEV326 Bank Transfer Destination Delete Safety
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_DIR/tools/tools_verify_dev319_purchase_attachment_button_layout.py"
+          python3 "$PROJECT_DIR/tools/tools_verify_dev326_supplier_attachment_integrity.py"
 
       - name: Set Up JDK 17
         uses: actions/setup-java@v4
@@ -99,18 +99,18 @@ jobs:
           test -n "$ARM32_APK" || { echo "::error::armeabi-v7a APK missing"; find "$APK_DIR" -type f -maxdepth 2; exit 1; }
           "$APKSIGNER" verify --verbose "$ARM64_APK"
           "$APKSIGNER" verify --verbose "$ARM32_APK"
-          mkdir -p "$RUNNER_TEMP/dev318-artifact"
-          cp "$ARM64_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-arm64-v8a.apk"
-          cp "$ARM32_APK" "$RUNNER_TEMP/dev318-artifact/BFP-Business-Pro-DEV318-armeabi-v7a.apk"
+          mkdir -p "$RUNNER_TEMP/dev326-artifact"
+          cp "$ARM64_APK" "$RUNNER_TEMP/dev326-artifact/BFP-Business-Pro-DEV326-arm64-v8a.apk"
+          cp "$ARM32_APK" "$RUNNER_TEMP/dev326-artifact/BFP-Business-Pro-DEV326-armeabi-v7a.apk"
           {
-            echo "DEV318 APK size report"
-            du -h "$RUNNER_TEMP/dev318-artifact/"*.apk
-          } | tee "$RUNNER_TEMP/dev318-artifact/DEV318-APK-SIZE-REPORT.txt"
+            echo "DEV326 APK size report"
+            du -h "$RUNNER_TEMP/dev326-artifact/"*.apk
+          } | tee "$RUNNER_TEMP/dev326-artifact/DEV326-APK-SIZE-REPORT.txt"
 
-      - name: Upload DEV318 ARM APKs
+      - name: Upload DEV326 ARM APKs
         uses: actions/upload-artifact@v4
         with:
-          name: BFP-Business-Pro-DEV318-ARM-APKs
-          path: ${{ runner.temp }}/dev318-artifact/*
+          name: BFP-Business-Pro-DEV326-ARM-APKs
+          path: ${{ runner.temp }}/dev326-artifact/*
           if-no-files-found: error
           retention-days: 14
