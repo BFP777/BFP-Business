@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="BFP-Business-Pro-DEV331-BANK-TRANSACTION-ACTIONS-Source.zip"
+          ZIP_FILE="BFP-Business-Pro-DEV331-BANK-BALANCE-INCREASE-DECREASE-Source.zip"
           test -s "$ZIP_FILE" || { echo "::error::Source ZIP not found: $ZIP_FILE"; exit 1; }
           unzip -t "$ZIP_FILE"
           EXTRACT_DIR="$RUNNER_TEMP/bfp-dev331-source"
@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 "$PROJECT_DIR/tools_verify_dev331_bank_transaction_actions.py"
+          python3 "$PROJECT_DIR/tools_verify_dev330_bank_transaction_actions.py"
           echo "DEV331: transaction Add/Edit/Delete and four bank actions verification passed"
 
       - name: Verify DEV331 Bank Balance Increase and Decrease
